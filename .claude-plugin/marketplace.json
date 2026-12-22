@@ -1,6 +1,6 @@
 {
-  "name": "tongmd-activersi",
+  "name": "tongmd-slowmm",
   "owner": {"name": "Tong Zhang"},
-  "metadata": {"description": "activeRSI personal-agent learning tools"},
-  "plugins": [{"name": "active-rsi", "source": "./", "version": "0.3.0", "description": "Evidence-gated continual learning"}]
+  "metadata": {"description": "slowMM personal-agent learning tools"},
+  "plugins": [{"name": "slowmm", "source": "./", "version": "0.4.0", "description": "Periodic memory for registered agent components"}]
 }

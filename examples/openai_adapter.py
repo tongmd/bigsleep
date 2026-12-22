@@ -9,14 +9,14 @@ import urllib.request
 
 
 def main():
-    endpoint = os.environ.get("ACTIVERSI_API_URL", "")
-    model = os.environ.get("ACTIVERSI_MODEL", "")
+    endpoint = os.environ.get("SLOWMM_API_URL", "")
+    model = os.environ.get("SLOWMM_MODEL", "")
     parsed = urllib.parse.urlsplit(endpoint)
     if parsed.scheme not in ("http", "https") or not parsed.netloc or not model or parsed.username:
-        raise ValueError("Set ACTIVERSI_API_URL to the full chat/completions URL and ACTIVERSI_MODEL")
+        raise ValueError("Set SLOWMM_API_URL to the full chat/completions URL and SLOWMM_MODEL")
     request = json.load(sys.stdin)
     headers = {"Content-Type": "application/json"}
-    key = os.environ.get("ACTIVERSI_API_KEY")
+    key = os.environ.get("SLOWMM_API_KEY")
     if key:
         headers["Authorization"] = "Bearer " + key
     payload = {"model": model, "messages": [

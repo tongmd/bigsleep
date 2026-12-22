@@ -1,0 +1,24 @@
+{
+  "id": "delivery",
+  "description": "How to verify and report work on features, integrations, deployments and fixes.",
+  "hook": true,
+  "keywords": ["改","实现","调试","连","修","测试","验证","部署","跑","做","应用","效果","上线","能用","检查","打开","手机","页面","配置","app","fix","test","ship","deploy","build","verify","implement"],
+  "fields": {
+    "verification": {
+      "default": "adaptive",
+      "options": {
+        "adaptive": "Use task-appropriate checks.",
+        "user_flow": "For a requested feature, verify an end-to-end user action through the actual client when authorized and available. Distinguish real results from simulations and untested steps.",
+        "focused": "For a narrow fix, reproduce the failure and check that exact regression before broadening the test."
+      }
+    },
+    "report": {
+      "default": "adaptive",
+      "options": {
+        "adaptive": "Choose a suitable handoff.",
+        "evidence": "Report what actually worked, include one checkable result, and identify anything still blocked.",
+        "minimal": "Summarize the result and remaining limitations in a few sentences."
+      }
+    }
+  }
+}

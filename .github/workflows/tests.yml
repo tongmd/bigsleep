@@ -13,7 +13,8 @@ jobs:
       - run: cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings
         if: matrix.rust == 'stable'
       - run: cargo test --locked && cargo build --locked --release
-      - run: python3 scripts/smoke_mcp.py "$PWD/target/release/activersi"
+      - run: python3 scripts/smoke_mcp.py "$PWD/target/release/slowmm"
+      - run: python3 scripts/check_components.py "$PWD/target/release/slowmm"
       - run: '! grep -E ''name = "(rusqlite|libsqlite3-sys|cc|ring)"'' Cargo.lock'
   test:
     runs-on: ubuntu-latest
@@ -27,7 +28,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e .
       - run: python -m unittest discover -s tests -v
-      - run: python -m activersi --help
+      - run: python -m slowmm --help
   dsh-plugin:
     runs-on: ubuntu-latest
     steps:

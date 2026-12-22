@@ -9,7 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from activersi.runtime import initialize, observe, dream, wake, feedback, status
+from slowmm.runtime import initialize, observe, dream, wake, feedback, status
 
 
 def command(*args):
@@ -30,10 +30,10 @@ def run(workspace):
                          "--candidate", cycle["cycle"]["candidate"], "--cases", ROOT / "examples/cases.json",
                          "--command", json.dumps([sys.executable, str(ROOT / "examples/demo_evaluator.py")]),
                          "--output", report, "--risk", "low")
-    promotion = command(ROOT / "scripts/active_rsi.py", "--root", workspace, "promote", "--candidate",
+    promotion = command(ROOT / "scripts/slowmm_gate.py", "--root", workspace, "promote", "--candidate",
                         cycle["cycle"]["candidate"], "--report", report)
     second = dream(workspace, demo=True)
-    rollback = command(ROOT / "scripts/active_rsi.py", "--root", workspace, "rollback", "--revision", promotion["revision"])
+    rollback = command(ROOT / "scripts/slowmm_gate.py", "--root", workspace, "rollback", "--revision", promotion["revision"])
     print(json.dumps({"synthetic": True, "workspace": str(workspace), "probes": probes,
                       "evaluation": evaluation, "promotion": promotion, "second_cycle": second["cycle"],
                       "rollback": rollback, "final": status(workspace)}, indent=2))
@@ -46,5 +46,5 @@ if __name__ == "__main__":
     if args.workspace:
         run(args.workspace.absolute())
     else:
-        with tempfile.TemporaryDirectory(prefix="activersi-demo-") as directory:
+        with tempfile.TemporaryDirectory(prefix="slowmm-demo-") as directory:
             run(Path(directory) / "workspace")

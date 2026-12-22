@@ -1,6 +1,6 @@
 [package]
-name = "activersi"
-version = "0.3.0"
+name = "slowmm"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
@@ -21,3 +21,6 @@ toml_edit = "0.22"
 serde_yaml = "0.9"
 ureq = { version = "2.12", default-features = false }
 rustix = { version = "1", features = ["event", "process"] }
+
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+regex = "1"

@@ -8,21 +8,21 @@ import Sessions from '@deepseek-ai/dsh-session';
 import plugin from '../index.mjs';
 import { createBridge } from '../bridge.mjs';
 import { createNativeHost } from './native-host.mjs';
-const coreRoot = process.env.ACTIVERSI_CORE_ROOT || fileURLToPath(new URL('../../../', import.meta.url));
-process.env.ACTIVERSI_BACKEND = 'python';
+const coreRoot = process.env.SLOWMM_CORE_ROOT || fileURLToPath(new URL('../../../', import.meta.url));
+process.env.SLOWMM_BACKEND = 'python';
 async function host(t) {
-  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), 'activersi-dsh-test-'));
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), 'slowmm-dsh-test-'));
   t.after(() => fs.rm(workspace, { recursive: true, force: true }));
   const ctx = await createNativeHost(t);
   await ctx.plugin(Sessions, {});
   // Real Session owns command lifecycle; no model driver needed.
-  const agent = { session: ctx.sessions.create('activersi-test') };
+  const agent = { session: ctx.sessions.create('slowmm-test') };
   const fiber = ctx.plugin(plugin, { workspace, coreRoot, timeoutMs: 10000 });
   await fiber;
   const signal = new AbortController().signal;
   return { ctx, agent, workspace, fiber,
     command: line => ctx.commands.execute(agent, line, [], signal),
-    tool: (name, args={}) => ctx.tools.execute({name:`activersi_${name}`,callId:`test-${name}`,arguments:args,agent,signal}),
+    tool: (name, args={}) => ctx.tools.execute({name:`slowmm_${name}`,callId:`test-${name}`,arguments:args,agent,signal}),
   };
 }
 
@@ -30,7 +30,7 @@ test('native commands initialize Python workspace; real tools observe/status and
   const h = await host(t);
   const events = [];
   h.ctx.on('session/event', (_session, event) => { events.push(event); });
-  const init = await h.command('/activersi init');
+  const init = await h.command('/slowmm init');
   assert.equal(init.result.kind, 'success', init.result.text);
   assert.equal(JSON.parse(init.result.text).status, 'initialized');
   assert.deepEqual(events.map(event => event.type), ['command/run', 'command/done']);
@@ -43,40 +43,40 @@ test('native commands initialize Python workspace; real tools observe/status and
   assert.equal(feedback.isError, true);
   const after = await h.tool('status');
   assert.deepEqual(after.value, before.value);
-  const status = await h.command('/activersi status');
+  const status = await h.command('/slowmm status');
   assert.equal(status.result.kind, 'success');
   assert.equal(JSON.parse(status.result.text).observations, 1);
   // Ensure plugin has not silently accepted unknown command names.
-  assert.equal((await h.command('/activersi execute')).result.kind, 'error');
+  assert.equal((await h.command('/slowmm execute')).result.kind, 'error');
 });
 
 test('native prompt refresh reads active harness and unload removes all registrations', async t => {
   const h = await host(t);
-  assert.match((await h.ctx.systemPrompt.assemble()).contexts.find(x=>x.name==='activersi-harness').text,/not initialized/);
-  await h.command('/activersi init');
+  assert.match((await h.ctx.systemPrompt.assemble()).contexts.find(x=>x.name==='slowmm-harness').text,/not initialized/);
+  await h.command('/slowmm init');
   const file = path.join(h.workspace, 'harness', 'AGENT.md');
   await fs.writeFile(file, '# Active test harness\nKeep the response compact.\n');
   const assembly = await h.ctx.systemPrompt.assemble();
-  assert.match(assembly.contexts.find(x=>x.name==='activersi-harness').text,/Keep the response compact/);
-  assert.ok(assembly.sections.some(x=>x.name==='activersi'));
-  assert.deepEqual(assembly.tools.filter(x=>x.name.startsWith('activersi_')).map(x=>x.name).sort(), ['activersi_dream','activersi_feedback','activersi_observe','activersi_propose','activersi_status','activersi_wake']);
+  assert.match(assembly.contexts.find(x=>x.name==='slowmm-harness').text,/Keep the response compact/);
+  assert.ok(assembly.sections.some(x=>x.name==='slowmm'));
+  assert.deepEqual(assembly.tools.filter(x=>x.name.startsWith('slowmm_')).map(x=>x.name).sort(), ['slowmm_dream','slowmm_feedback','slowmm_observe','slowmm_propose','slowmm_status','slowmm_wake']);
   await fs.writeFile(file, '# Updated harness\nUse a verified artifact.\n');
-  assert.match((await h.ctx.systemPrompt.assemble()).contexts.find(x=>x.name==='activersi-harness').text,/Use a verified artifact/);
+  assert.match((await h.ctx.systemPrompt.assemble()).contexts.find(x=>x.name==='slowmm-harness').text,/Use a verified artifact/);
   await h.fiber.dispose();
-  assert.equal(h.ctx.tools.get('activersi_status'), undefined);
-  assert.equal(h.ctx.commands.find(h.agent,'activersi'), undefined);
+  assert.equal(h.ctx.tools.get('slowmm_status'), undefined);
+  assert.equal(h.ctx.commands.find(h.agent,'slowmm'), undefined);
   const unloaded = await h.ctx.systemPrompt.assemble();
-  assert.ok(!unloaded.sections.some(x=>x.name==='activersi'));
-  assert.ok(!unloaded.contexts.some(x=>x.name==='activersi-harness'));
+  assert.ok(!unloaded.sections.some(x=>x.name==='slowmm'));
+  assert.ok(!unloaded.contexts.some(x=>x.name==='slowmm-harness'));
 });
 
 test('bridge abort drains the owned Python child and refuses work after disposal', async t => {
-  const fixtureRoot = await fs.mkdtemp(path.join(os.tmpdir(),'activersi-dsh-abort-'));
+  const fixtureRoot = await fs.mkdtemp(path.join(os.tmpdir(),'slowmm-dsh-abort-'));
   t.after(()=>fs.rm(fixtureRoot,{recursive:true,force:true}));
-  await fs.mkdir(path.join(fixtureRoot,'activersi'));
-  await fs.writeFile(path.join(fixtureRoot,'activersi','__init__.py'),'');
+  await fs.mkdir(path.join(fixtureRoot,'slowmm'));
+  await fs.writeFile(path.join(fixtureRoot,'slowmm','__init__.py'),'');
   const marker = path.join(fixtureRoot,'ready');
-  await fs.writeFile(path.join(fixtureRoot,'activersi','runtime.py'),`import os, time\ndef main():\n    with open(${JSON.stringify(marker)}, 'w') as f: f.write(str(os.getpid()))\n    time.sleep(60)\n`);
+  await fs.writeFile(path.join(fixtureRoot,'slowmm','runtime.py'),`import os, time\ndef main():\n    with open(${JSON.stringify(marker)}, 'w') as f: f.write(str(os.getpid()))\n    time.sleep(60)\n`);
   const bridge = createBridge({workspace:path.join(fixtureRoot,'workspace'),coreRoot:fixtureRoot,python:'python3',timeoutMs:10000});
   t.after(()=>bridge.dispose());
   const controller = new AbortController();
@@ -104,7 +104,7 @@ function proposalFixture(prepared) {
 
 test('host model proposal contract completes dream/wake/feedback without promoting harness', async t => {
   const h = await host(t);
-  await h.command('/activersi init');
+  await h.command('/slowmm init');
   await h.tool('observe',{kind:'correction',text:'TEST FIXTURE: shorten the plan layout.'});
   const before = (await h.tool('status')).value;
   const prepared = await h.tool('dream');
@@ -128,7 +128,7 @@ test('host model proposal contract completes dream/wake/feedback without promoti
 
 test('stale proposal and invalid proposal contract reject without mutating workspace state', async t => {
   const h = await host(t);
-  await h.command('/activersi init');
+  await h.command('/slowmm init');
   await h.tool('observe',{kind:'request',text:'TEST FIXTURE request.'});
   const first = (await h.tool('dream')).value;
   await h.tool('observe',{kind:'correction',text:'TEST FIXTURE newer correction.'});

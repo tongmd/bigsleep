@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="activeRSI. An evidence-gated continual-learning plugin for personal agents.">
-  <meta property="og:image" content="https://activersi.stonezhang.com/activersi-banner.png?v=20261207f">
-  <title>activeRSI — Continual learning for personal agents</title>
+  <meta name="description" content="slowMM. An evidence-gated continual-learning plugin for personal agents.">
+  <meta property="og:image" content="./slowmm-banner.png?v=20261207f">
+  <title>slowMM — Continual learning for personal agents</title>
   <link rel="icon" href="favicon.ico?v=20261207f" sizes="any">
   <link rel="icon" type="image/png" href="favicon-96x96.png?v=20261207f" sizes="96x96">
   <link rel="stylesheet" href="style.css">
@@ -13,17 +13,17 @@
 </head>
 <body>
   <header class="mast frame">
-    <a class="brand" href="./"><img src="favicon-96x96.png?v=20261207f" alt="" width="30" height="30" style="border-radius:7px;">activeRSI</a>
+    <a class="brand" href="./"><img src="favicon-96x96.png?v=20261207f" alt="" width="30" height="30" style="border-radius:7px;">slowMM</a>
     <nav aria-label="Sections"><a href="#loop" data-zh="学习循环">The loop</a><a href="#benchmark" data-zh="并发实测">Benchmark</a><a href="#connect" data-zh="接入">Connect</a></nav>
     <div class="languages" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><span>/</span><button type="button" data-lang="zh" aria-pressed="false">中文</button></div>
   </header>
   <main class="frame">
     <section class="hero">
       <div class="intro">
-        <p class="label issue" data-zh="发布档案 / V0.3.0">RELEASE NOTES / V0.3.0</p>
-        <h1 data-zh="让 Agent 改进，有据可依。">Let agents learn<br>from evidence.</h1>
-        <p class="lead" data-zh="从真实反馈中发现需求，在独立测试中验证改进，再更新个人 Agent 的运行规则。">Turn real feedback into better instructions for your personal agent. Test each change before it becomes active.</p>
-        <p class="spec" data-zh="本地工作区，按需运行，支持回滚">LOCAL WORKSPACE, ON DEMAND, REVERSIBLE</p>
+        <p class="label issue" data-zh="发布档案 / V0.4.0">RELEASE NOTES / V0.4.0</p>
+        <h1 data-zh="基于反复偏好的可撤回预设配置">Reversible Preset Selection from Recurring Preferences</h1>
+        <p class="lead" data-zh="slowMM 在本机定期从已授权的 Codex 与 Claude Code 对话中筛选用户消息，调用已登录的 Codex 云端模型分析偏好并由同一模型独立复核，仅在双方一致时从注册组件的预设项中更新已注册字段，且所有改动均可撤回。">slowMM periodically filters local user messages from authorized Codex and Claude Code sessions, checks recurring preferences through two independent passes of your signed-in Codex cloud model, and applies reversible preset choices to registered fields only when both passes agree.</p>
+        <p class="spec" data-zh="本机调度，云端分析，可回滚">LOCAL SCHEDULE, CLOUD ANALYSIS, REVERSIBLE SETTINGS</p>
       </div>
       <div class="connect" id="connect">
         <p class="label connect-index" data-zh="接入 / 配置指南">CONNECT / SETUP GUIDE</p>
@@ -33,16 +33,16 @@
         </div>
         <section id="prompt" role="tabpanel" aria-labelledby="prompt-tab" tabindex="0">
           <p data-zh="复制并粘贴给你的个人 Agent。">Copy &amp; paste to your personal agent.</p>
-          <pre tabindex="0" data-zh="请帮我接入 activeRSI（https://github.com/tongmd/activeRSI）。阅读仓库中的安装说明和 active-rsi 技能；确认我的 Agent 平台和私有工作区。如果没有二进制文件，从经确认的 v0.3.0 源码使用 cargo install --path crates/activersi --locked 安装。先执行 activersi install --targets 对应平台 --dry-run --workspace 工作区，向我展示预览并征得同意后再修改配置。新工作区执行 activersi init，最后检查 status。未经许可不要同步 Canon 或记录私密数据。">Set up activeRSI (https://github.com/tongmd/activeRSI) for this agent. Read the install guide and active-rsi skill. Confirm my host and private workspace. If needed, install the reviewed v0.3.0 source with cargo install --path crates/activersi --locked. Preview activersi install --targets &lt;host&gt; --dry-run --workspace &lt;dir&gt; and ask before changing settings. Run activersi init for a new workspace, then check status. Do not sync Canon or record private data without permission.</pre>
+          <pre tabindex="0" data-zh="请阅读 slowMM 的 README，预览 slowmm install --hooks。列出接入的组件和用户记录来源，说明向已登录的 Codex 云端模型发送哪些信息，确认后再开启定期分析。">Read the slowMM README. Preview slowmm install --hooks and show the components, sources and data sent to the signed-in Codex model. Ask before enabling periodic analysis.</pre>
           <button type="button" class="copy" data-zh="复制提示词">Copy agent prompt</button>
         </section>
         <section id="commands" role="tabpanel" aria-labelledby="commands-tab" tabindex="0" hidden>
           <p data-zh="先从仓库安装 Rust CLI，再选择平台。">Install the Rust CLI from the repository, then pick your host.</p>
           <ul class="commands">
-            <li><span>Agent Skills</span><code>npx skills add tongmd/activeRSI</code></li>
-            <li><span>Claude Code</span><code>/plugin marketplace add tongmd/activeRSI<br>/plugin install active-rsi@tongmd-activersi</code></li>
-            <li><span data-zh="本地配置">Local setup</span><code>activersi install --targets all</code></li>
-            <li><span>DeepSeek Harness</span><code>activersi install --targets dsh</code></li>
+            <li><span>Components</span><code>slowmm register --defaults</code></li>
+            <li><span>Claude Code</span><code>slowmm install --targets claude --hooks</code></li>
+            <li><span data-zh="本地配置">Local setup</span><code>slowmm install --targets codex --hooks</code></li>
+            <li><span>DeepSeek Harness</span><code>slowmm install --targets dsh</code></li>
           </ul>
         </section>
         <p class="hosts">Codex, Claude Code, Antigravity, DeepSeek Harness, OpenCode, Cursor</p>
@@ -50,18 +50,18 @@
       </div>
     </section>
     <section class="section" id="loop">
-      <div class="section-head"><p class="label" data-zh="01 / 工作原理">01 / METHOD</p><h2 data-zh="从反馈到新规则">From feedback to a better harness</h2></div>
+      <div class="section-head"><p class="label" data-zh="01 / 工作原理">01 / METHOD</p><h2 data-zh="从反馈到组件配置">How a preference becomes a setting</h2></div>
       <ol class="ledger">
-        <li><span>01</span><h3 data-zh="唤醒">Wake</h3><p data-zh="记录获准使用的真实反馈。只在问题有价值时才提问。">Record authorized feedback. Ask only questions worth the interruption.</p></li>
-        <li><span>02</span><h3 data-zh="梦境">Dream</h3><p data-zh="从同一快照出发，提出竞争假设和候选规则。">Propose competing explanations and a candidate harness from one snapshot.</p></li>
-        <li><span>03</span><h3 data-zh="评估">Evaluate</h3><p data-zh="用相同预算独立回放留出任务，拒绝退步与安全失败。">Replay held-out tasks independently at equal budgets. Block regressions and safety failures.</p></li>
-        <li><span>04</span><h3 data-zh="启用">Promote</h3><p data-zh="仅启用通过评估的规则，并保留可按哈希验证的回滚版本。">Activate an evaluated change and keep a hash-verified revision for rollback.</p></li>
+        <li><span>01</span><h3 data-zh="注册">Register</h3><p data-zh="声明组件、可修改字段及允许选用的预设项。">Declare components, writable fields, and allowed preset options explicitly.</p></li>
+        <li><span>02</span><h3 data-zh="采样">Sample</h3><p data-zh="本机定期筛选已授权 Codex 与 Claude Code 用户消息。">Periodically filter local user messages across authorized Codex and Claude Code.</p></li>
+        <li><span>03</span><h3 data-zh="复核">Verify</h3><p data-zh="已登录 Codex 云端模型两次独立判断须一致。">Require two independent signed-in Codex cloud passes to reach agreement.</p></li>
+        <li><span>04</span><h3 data-zh="应用">Apply</h3><p data-zh="仅从预设项更新已注册字段，随时可撤回。">Select from component presets, update only registered fields, and revert anytime.</p></li>
       </ol>
     </section>
     <section class="section" id="benchmark">
       <div class="section-head"><p class="label" data-zh="02 / 并发实测">02 / BENCHMARK</p><h2 data-zh="64 个读取线程，16 个写入线程">64 readers. 16 writers.</h2></div>
       <div class="bench">
-        <div><p data-zh="ArcSwap 提供无锁快照读取；单写入线程将变更批量提交到纯 Rust 的 redb。队列满时显式拒绝，不静默丢弃。">ArcSwap serves lock-free snapshots. One writer batches mutations into pure-Rust redb transactions. A full queue rejects excess work explicitly.</p><code>activersi bench-concurrency</code></div>
+        <div><p data-zh="ArcSwap 提供无锁快照读取；单写入线程将变更批量提交到纯 Rust 的 redb。队列满时显式拒绝，不静默丢弃。">ArcSwap serves lock-free snapshots. One writer batches mutations into pure-Rust redb transactions. A full queue rejects excess work explicitly.</p><code>slowmm bench-concurrency</code></div>
         <div class="results">
           <table><thead><tr><th scope="col" data-zh="操作">Operation</th><th scope="col" data-zh="每秒">ops/s</th><th scope="col">p50</th><th scope="col">p95</th><th scope="col">p99</th></tr></thead><tbody>
             <tr><th scope="row" data-zh="快照读取">Snapshot reads</th><td>89,433,777</td><td>0.042</td><td>0.083</td><td>0.125</td></tr>
@@ -72,6 +72,6 @@
       </div>
     </section>
   </main>
-  <footer class="frame foot"><span>activeRSI / 0.3.0 / MIT</span><a href="SKILL.md" data-zh="技能文件">Skill file</a><a href="https://github.com/tongmd/activeRSI">GitHub ↗</a></footer>
+  <footer class="frame foot"><span>slowMM / 0.4.0 / MIT</span><a href="https://github.com/tongmd/slowMM#readme" data-zh="安装说明">README</a><a href="https://github.com/tongmd/slowMM">GitHub ↗</a></footer>
 </body>
 </html>

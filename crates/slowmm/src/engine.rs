@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use std::{collections::HashSet, path::Path};
 
 const HARNESS: &str = "# Personal agent harness\n\nComplete the user's current task and verify the result.\nResolve consequential ambiguity with one useful question.\nUse reversible actions for unconfirmed needs. Preserve the user's existing work.\n";
-const POLICY_START: &str = "<!-- activersi-policy";
+const POLICY_START: &str = "<!-- slowmm-policy";
 
 fn default_policy() -> Value {
     json!({"question_budget":1,"interruption_weight":1.0,"minimum_value":0.0})
@@ -331,8 +331,8 @@ fn canon_rules(value: &Value, approved: bool) -> Result<Vec<Value>> {
         let condition = rule.get("condition").map(|value| text(value,"Canon condition",5000)).transpose()?;
         ensure!(matches!(scope,"global"|"project") && (scope != "project" || project.is_some()), "Use global or project scope; project scope requires a project");
         let rule_id = rule.get("rule_id").map(|value| text(value,"Canon rule id",200)).transpose()?;
-        let mut event = json!({"agent_id":"activersi","kind":"upsert","scope":scope,"project":project,"condition":condition,"rule_id":rule_id,"text":content,"evidence":evidence});
-        event["idempotency_key"] = json!(format!("activersi:{}",sha(serde_json::to_vec(&event)?)));
+        let mut event = json!({"agent_id":"slowmm","kind":"upsert","scope":scope,"project":project,"condition":condition,"rule_id":rule_id,"text":content,"evidence":evidence});
+        event["idempotency_key"] = json!(format!("slowmm:{}",sha(serde_json::to_vec(&event)?)));
         Ok(event)
     }).collect()
 }

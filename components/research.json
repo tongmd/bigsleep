@@ -1,0 +1,16 @@
+{
+  "id": "research",
+  "description": "How to structure empirical comparisons, when the task involves research.",
+  "hook": true,
+  "keywords": ["研究","论文","抽取","评测","方法","实验","训练","基线","消融","数据集","泛化","调研","bench","paper","research","baseline","ablation","experiment"],
+  "fields": {
+    "comparison": {
+      "default": "adaptive",
+      "options": {
+        "adaptive": "Choose a suitable empirical protocol.",
+        "controlled": "For empirical claims, separate development and held-out data. Compare the full method with matched baselines and isolate what each component adds.",
+        "pilot": "When appropriate, verify the key assumption on a small real-data pilot before running an expensive comparison."
+      }
+    }
+  }
+}

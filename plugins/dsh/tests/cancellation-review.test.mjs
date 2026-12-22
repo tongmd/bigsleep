@@ -8,10 +8,10 @@ import { createBridge } from '../bridge.mjs';
 import { toolOperations } from '../index.mjs';
 
 const coreRoot = fileURLToPath(new URL('../../../', import.meta.url));
-process.env.ACTIVERSI_BACKEND = 'python';
+process.env.SLOWMM_BACKEND = 'python';
 
 test('option-looking observation text survives the CLI boundary', async () => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'activersi-argv-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'slowmm-argv-'));
   const bridge = createBridge({ workspace: path.join(root, 'workspace'), coreRoot, python: 'python3', timeoutMs: 5000 });
   try {
     await bridge.run(['init']);
@@ -27,7 +27,7 @@ test('option-looking observation text survives the CLI boundary', async () => {
 });
 
 test('host helper cancellation unwinds a held core workspace lock', async () => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'activersi-host-cancel-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'slowmm-host-cancel-'));
   const workspace = path.join(root, 'workspace');
   const python = path.join(root, 'slow-python');
   const bridge = createBridge({ workspace, coreRoot, python, timeoutMs: 10000 });
@@ -37,7 +37,7 @@ test('host helper cancellation unwinds a held core workspace lock', async () => 
 import os, runpy, sys, time
 if sys.argv[1] == '-c':
     os.execvp('python3', ['python3', *sys.argv[1:]])
-from activersi import runtime
+from slowmm import runtime
 original = runtime.read
 def slow_read(file):
     if file.name == 'state.json':

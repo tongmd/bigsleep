@@ -11,8 +11,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
-from activersi import runtime as rt
-import active_rsi as gate
+from slowmm import runtime as rt
+import slowmm_gate as gate
 
 
 class RuntimeTests(unittest.TestCase):
@@ -24,7 +24,7 @@ class RuntimeTests(unittest.TestCase):
 
     def cli(self, *args, ok=True, workspace=None):
         run = subprocess.run(
-            [sys.executable, "-m", "activersi", "--workspace", str(workspace or self.workspace), *args],
+            [sys.executable, "-m", "slowmm", "--workspace", str(workspace or self.workspace), *args],
             cwd=ROOT, text=True, capture_output=True, timeout=8,
         )
         self.assertEqual(run.returncode, 0 if ok else 2, run.stdout + run.stderr)

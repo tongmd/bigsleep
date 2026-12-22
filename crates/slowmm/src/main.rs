@@ -1,6 +1,9 @@
+mod analyst;
 mod bench;
 mod engine;
+mod history;
 mod install;
+mod memory;
 mod service;
 mod store;
 
@@ -12,16 +15,11 @@ use std::{io, path::PathBuf};
 #[derive(Parser)]
 #[command(
     version,
-    about = "Evidence-gated continual learning for personal agents"
+    about = "slowMM • Periodic memory for registered agent components"
 )]
 struct Cli {
-    #[arg(
-        long,
-        global = true,
-        env = "ACTIVERSI_WORKSPACE",
-        default_value = ".active-rsi/workspace"
-    )]
-    workspace: PathBuf,
+    #[arg(long, global = true, env = "SLOWMM_WORKSPACE")]
+    workspace: Option<PathBuf>,
     #[arg(long, global = true, env = "CANON_URL")]
     canon_url: Option<String>,
     #[arg(long, global = true)]
@@ -32,6 +30,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    #[command(flatten)]
+    Memory(memory::Command),
     Init {
         #[arg(long)]
         adapter_command: Option<String>,
@@ -102,6 +102,9 @@ enum Command {
         dry_run: bool,
         #[arg(long)]
         no_mcp: bool,
+        /// Add a local prompt hook to the selected Codex or Claude clients.
+        #[arg(long)]
+        hooks: bool,
     },
     BenchConcurrency {
         #[arg(long, default_value_t = 48)]
@@ -129,13 +132,18 @@ fn candidate(path: Option<PathBuf>, cycle: Option<String>, report: PathBuf) -> R
 }
 
 fn run(cli: Cli) -> Result<Option<Value>> {
-    let workspace = std::path::absolute(cli.workspace)?;
+    let workspace = std::path::absolute(match cli.workspace {
+        Some(path) => path,
+        None => PathBuf::from(std::env::var_os("HOME").context("Missing HOME")?)
+            .join(".slowmm/workspace"),
+    })?;
     let client = service::Client::new(
         workspace,
         cli.canon_url
             .or_else(|| cli.sync_canon.then(|| "http://127.0.0.1:19504".into())),
     );
     let (method, args) = match cli.command {
+        Command::Memory(cmd) => return memory::dispatch(&client.root, cmd),
         Command::Init {
             adapter_command,
             timeout,
@@ -196,7 +204,16 @@ fn run(cli: Cli) -> Result<Option<Value>> {
             targets,
             dry_run,
             no_mcp,
-        } => return Ok(Some(install::run(&client.root, &targets, dry_run, no_mcp)?)),
+            hooks,
+        } => {
+            return Ok(Some(install::run(
+                &client.root,
+                &targets,
+                dry_run,
+                no_mcp,
+                hooks,
+            )?));
+        }
         Command::BenchConcurrency { rounds } => return Ok(Some(bench::run(rounds)?)),
         Command::ServeWorkspace => {
             service::serve(&client.root)?;
@@ -221,7 +238,7 @@ fn main() {
         Ok(None) => (),
         Err(error) => {
             if protocol_only {
-                eprintln!("activeRSI: {error:#}");
+                eprintln!("slowMM: {error:#}");
             } else {
                 println!(
                     "{}",

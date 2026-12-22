@@ -1,0 +1,23 @@
+{
+  "id": "conversation",
+  "description": "Style of everyday replies when the user has not specified a format.",
+  "hook": true,
+  "fields": {
+    "detail": {
+      "default": "adaptive",
+      "options": {
+        "adaptive": "Match the task.",
+        "brief": "Lead with the answer. Keep routine replies short and omit repeated context.",
+        "explain": "For complex answers, include the reasoning and a concrete example."
+      }
+    },
+    "layout": {
+      "default": "adaptive",
+      "options": {
+        "adaptive": "Choose a suitable layout.",
+        "plain": "Prefer short paragraphs. Use headings and tables only when they help the reader.",
+        "structured": "For multi-part answers, organize the result under a few descriptive headings."
+      }
+    }
+  }
+}

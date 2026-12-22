@@ -28,7 +28,7 @@ def run(binary):
         daemon = subprocess.Popen([*cli, 'serve-workspace'], stdout=subprocess.DEVNULL)
         stack.callback(daemon.wait, 5)
         stack.callback(daemon.terminate)
-        address = Path(f'/tmp/activersi-{os.geteuid()}/{digest(str(root))[:32]}.sock')
+        address = Path(f'/tmp/slowmm-{os.geteuid()}/{digest(str(root))[:32]}.sock')
         for _ in range(200):
             if address.exists():
                 stack.callback(address.unlink, missing_ok=True)
@@ -65,15 +65,18 @@ def run(binary):
             return result['result']
 
         def tool(name, args=None):
-            result = rpc('tools/call', {'name': 'activersi_' + name, 'arguments': args or {}})
+            result = rpc('tools/call', {'name': 'slowmm_' + name, 'arguments': args or {}})
             assert not result['isError'], result
             return result['structuredContent']
 
-        assert rpc('initialize', {'protocolVersion': '2025-06-18'})['serverInfo']['version'] == '0.3.0'
+        assert rpc('initialize', {'protocolVersion': '2025-06-18'})['serverInfo']['version'] == '0.4.0'
         rpc('notifications/initialized', notification=True)
-        assert len(rpc('tools/list')['tools']) == 8
+        assert len(rpc('tools/list')['tools']) == 9
         uri = rpc('resources/list')['resources'][0]['uri']
         baseline = rpc('resources/read', {'uri': uri})['contents'][0]['text']
+        cmd('register','--defaults')
+        assert tool('get', {'component':'delivery'})['verification'] == 'adaptive'
+        assert 'conversation' in tool('status')['memory']['settings']
         obs = tool('observe', {'text': 'I want clearer priorities.', 'kind': 'request'})
         dream = tool('dream')
         candidate = {'hypotheses': [{'id': 'clarity', 'requirement': 'Show priorities first',
@@ -142,7 +145,7 @@ def run(binary):
         payload = json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}).encode()
         headers = {'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream'}
         with urllib.request.urlopen(urllib.request.Request(endpoint, payload, headers), timeout=5) as response:
-            assert len(json.load(response)['result']['tools']) == 8
+            assert len(json.load(response)['result']['tools']) == 9
         try:
             urllib.request.urlopen(urllib.request.Request(endpoint, payload, {**headers, 'Origin': 'https://example.invalid'}), timeout=5)
         except urllib.error.HTTPError as error:
@@ -153,4 +156,4 @@ def run(binary):
 
 
 if __name__ == '__main__':
-    run(sys.argv[1] if len(sys.argv) > 1 else 'activersi')
+    run(sys.argv[1] if len(sys.argv) > 1 else 'slowmm')

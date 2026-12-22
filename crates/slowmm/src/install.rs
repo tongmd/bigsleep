@@ -19,15 +19,15 @@ const TARGETS: [&str; 6] = [
 const SKILL: [(&str, &str); 3] = [
     (
         "SKILL.md",
-        include_str!("../../../skills/active-rsi/SKILL.md"),
+        include_str!("../../../skills/slowmm/SKILL.md.in"),
     ),
     (
         "agents/openai.yaml",
-        include_str!("../../../skills/active-rsi/agents/openai.yaml"),
+        include_str!("../../../skills/slowmm/agents/openai.yaml"),
     ),
     (
         "references/protocol.md",
-        include_str!("../../../skills/active-rsi/references/protocol.md"),
+        include_str!("../../../references/protocol.txt"),
     ),
 ];
 const DSH: [(&str, &str); 4] = [
@@ -97,6 +97,66 @@ impl Plan<'_> {
         Ok(())
     }
 
+    fn prompt_hook(&mut self, target: &str, path: PathBuf) -> Result<()> {
+        let before = original(&path)?;
+        let mut doc: Value = before
+            .as_deref()
+            .map(serde_json::from_slice)
+            .transpose()?
+            .unwrap_or_else(|| json!({}));
+        let groups = doc
+            .as_object_mut()
+            .context("Expected configuration object")?
+            .entry("hooks")
+            .or_insert_with(|| json!({}))
+            .as_object_mut()
+            .context("Expected hooks map")?
+            .entry("UserPromptSubmit")
+            .or_insert_with(|| json!([]))
+            .as_array_mut()
+            .context("Invalid UserPromptSubmit")?;
+        let quote = |path: &Path| -> Result<String> {
+            let s = path.to_str().context("Expected UTF-8 path")?;
+            Ok(format!("'{}'", s.replace('\'', "'\"'\"'")))
+        };
+        let command = format!(
+            "{} --workspace {} hook",
+            quote(&self.binary)?,
+            quote(self.workspace)?
+        );
+        for existing in groups
+            .iter()
+            .filter_map(|g| g["hooks"].as_array())
+            .flatten()
+            .filter_map(|h| h["command"].as_str())
+        {
+            ensure!(
+                !(existing.contains("/slowmm' --workspace '")
+                    && existing.ends_with("' hook")
+                    && existing != command),
+                "A different slowMM workspace is already connected. Remove its prompt hook before switching."
+            );
+        }
+        if groups
+            .iter()
+            .filter_map(|g| g["hooks"].as_array())
+            .flatten()
+            .any(|h| h["command"] == command)
+        {
+            self.notes
+                .push(json!({"target":target,"path":path,"action":"unchanged"}));
+        } else {
+            groups.push(json!({"hooks":[{"type":"command","command":command,"timeout":3}]}));
+            self.change(
+                target,
+                path,
+                before,
+                format!("{}\n", serde_json::to_string_pretty(&doc)?),
+            );
+        }
+        Ok(())
+    }
+
     fn mcp_json(&mut self, target: &str, path: PathBuf) -> Result<()> {
         let before = original(&path)?;
         let mut document: Value = before
@@ -122,12 +182,12 @@ impl Plan<'_> {
         } else {
             json!({"type":"stdio","command":self.binary,"args":["--workspace",self.workspace,"mcp"]})
         };
-        if servers.get("activersi") == Some(&entry) {
+        if servers.get("slowmm") == Some(&entry) {
             self.notes
                 .push(json!({"target":target,"path":path,"action":"unchanged"}));
             return Ok(());
         }
-        servers.insert("activersi".into(), entry);
+        servers.insert("slowmm".into(), entry);
         self.change(
             target,
             path,
@@ -156,13 +216,13 @@ impl Plan<'_> {
         let servers = config["mcp_servers"]
             .as_table_like_mut()
             .context("Expected Codex mcp_servers table")?;
-        if servers.get("activersi").is_none() {
-            servers.insert("activersi", Item::Table(Table::new()));
+        if servers.get("slowmm").is_none() {
+            servers.insert("slowmm", Item::Table(Table::new()));
         }
         let entry = servers
-            .get_mut("activersi")
+            .get_mut("slowmm")
             .and_then(Item::as_table_like_mut)
-            .context("Expected Codex activersi table")?;
+            .context("Expected Codex slowmm table")?;
         let binary = self.binary.to_str().context("Non-UTF-8 binary path")?;
         if entry.get("command").and_then(Item::as_str) != Some(binary) {
             entry.insert("command", value(binary));
@@ -200,15 +260,15 @@ impl Plan<'_> {
                     continue;
                 }
                 found = true;
-                let base = profile.join("activersi-plugin");
+                let base = profile.join("slowmm-plugin");
                 let before = original(&patch)?;
                 let existing = std::str::from_utf8(before.as_deref().unwrap_or_default())?;
-                let start = "# >>> activeRSI managed >>>";
-                let end = "# <<< activeRSI managed <<<";
+                let start = "# >>> slowMM managed >>>";
+                let end = "# <<< slowMM managed <<<";
                 let unmanaged = if let Some((first, rest)) = existing.split_once(start) {
                     let (_, last) = rest
                         .split_once(end)
-                        .context("Unterminated activeRSI managed block")?;
+                        .context("Unterminated slowMM managed block")?;
                     format!("{first}{}", last.strip_prefix('\n').unwrap_or(last))
                 } else {
                     existing.to_owned()
@@ -224,14 +284,14 @@ impl Plan<'_> {
                         )
                     };
                     if layers.into_iter().flatten().any(|patch| {
-                        patch["id"].as_str() == Some("activersi")
+                        patch["id"].as_str() == Some("slowmm")
                             || patch["insert"]
                                 .as_sequence()
                                 .into_iter()
                                 .flatten()
-                                .any(|entry| entry["id"].as_str() == Some("activersi"))
+                                .any(|entry| entry["id"].as_str() == Some("slowmm"))
                     }) {
-                        self.notes.push(json!({"target":"dsh","path":patch,"action":"preserved existing unmanaged activeRSI entry"}));
+                        self.notes.push(json!({"target":"dsh","path":patch,"action":"preserved existing unmanaged slowMM entry"}));
                         continue;
                     }
                     ensure!(
@@ -239,7 +299,7 @@ impl Plan<'_> {
                         "DSH patch ends with a YAML document marker; cannot safely append"
                     );
                 }
-                let overlay = json!([{"insert":[{"id":"activersi","name":base.join("index.mjs"),"config":{"workspace":self.workspace,"binary":self.binary}}]}]);
+                let overlay = json!([{"insert":[{"id":"slowmm","name":base.join("index.mjs"),"config":{"workspace":self.workspace,"binary":self.binary}}]}]);
                 let mut updated = unmanaged;
                 if !updated.is_empty() && !updated.ends_with('\n') {
                     updated.push('\n');
@@ -265,7 +325,7 @@ impl Plan<'_> {
     }
 
     fn apply(mut self, dry_run: bool) -> Result<Value> {
-        let backup_root = self.home.join(".activersi/backups");
+        let backup_root = self.home.join(".slowmm/backups");
         for (target, path, before, after) in self.changes {
             let backup = before.as_ref().map(|bytes| {
                 let digest = sha(path.as_os_str().as_encoded_bytes());
@@ -299,7 +359,13 @@ impl Plan<'_> {
     }
 }
 
-pub fn run(workspace: &Path, targets: &str, dry_run: bool, no_mcp: bool) -> Result<Value> {
+pub fn run(
+    workspace: &Path,
+    targets: &str,
+    dry_run: bool,
+    no_mcp: bool,
+    hooks: bool,
+) -> Result<Value> {
     let home = PathBuf::from(std::env::var_os("HOME").context("HOME is not configured")?);
     let binary = std::env::current_exe()?;
     let mut plan = Plan {
@@ -341,7 +407,17 @@ pub fn run(workspace: &Path, targets: &str, dry_run: bool, no_mcp: bool) -> Resu
             _ => unreachable!(),
         };
         let present = base.is_dir();
-        plan.files(target, &base.join("skills/active-rsi"), &SKILL)?;
+        plan.files(target, &base.join("skills/slowmm"), &SKILL)?;
+        if hooks && matches!(target, "codex" | "claude") {
+            plan.prompt_hook(
+                target,
+                base.join(if target == "codex" {
+                    "hooks.json"
+                } else {
+                    "settings.json"
+                }),
+            )?;
+        }
         if no_mcp {
             continue;
         }

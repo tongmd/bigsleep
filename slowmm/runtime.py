@@ -93,18 +93,18 @@ def policy(value):
             "minimum_value": number(value.get("minimum_value"), "minimum_value", 0, 1)}
 
 
-POLICY_BLOCK = re.compile(r"<!-- activersi-policy\s*\n(.*?)\n-->", re.DOTALL)
+POLICY_BLOCK = re.compile(r"<!-- slowmm-policy\s*\n(.*?)\n-->", re.DOTALL)
 
 
 def bundle_harness(harness, settings):
     body = POLICY_BLOCK.sub("", harness).rstrip()
-    return body + "\n\n<!-- activersi-policy\n" + json.dumps(policy(settings), sort_keys=True) + "\n-->\n"
+    return body + "\n\n<!-- slowmm-policy\n" + json.dumps(policy(settings), sort_keys=True) + "\n-->\n"
 
 
 def harness_policy(harness):
     blocks = POLICY_BLOCK.findall(harness)
     if len(blocks) != 1:
-        raise RuntimeError("Harness must contain exactly one activersi-policy block")
+        raise RuntimeError("Harness must contain exactly one slowmm-policy block")
     return policy(json.loads(blocks[0]))
 
 
@@ -325,8 +325,8 @@ def status(root):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="activeRSI: discover needs while awake, improve during sleep")
-    parser.add_argument("--workspace", type=Path, default=Path(".active-rsi/workspace"))
+    parser = argparse.ArgumentParser(description="slowMM: discover needs while awake, improve during sleep")
+    parser.add_argument("--workspace", type=Path, default=Path(".slowmm/workspace"))
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init")
     init.add_argument("--adapter-command", help='JSON argv array, e.g. ["python3", "/path/to/adapter.py"]')

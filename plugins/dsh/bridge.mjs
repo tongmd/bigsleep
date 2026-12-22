@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ENTRY = 'import signal; from activersi.runtime import main; signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt())); raise SystemExit(main())';
+const ENTRY = 'import signal; from slowmm.runtime import main; signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt())); raise SystemExit(main())';
 export function normalizeConfig(input = {}) {
   const { workspace, python = 'python3', coreRoot, timeoutMs = 660000, binary } = input;
   if (typeof workspace !== 'string' || !path.isAbsolute(workspace) || workspace === path.parse(workspace).root) throw new TypeError('workspace must be an absolute non-root directory');
@@ -16,13 +16,13 @@ export function normalizeConfig(input = {}) {
 }
 
 function rustBinary(config) {
-  if (process.env.ACTIVERSI_BACKEND === 'python' || (existsSync(path.join(config.workspace, 'state.json')) && !existsSync(path.join(config.workspace, 'activersi.redb')))) return undefined;
-  const candidates = config.binary ? [config.binary] : [path.join(os.homedir(), '.local/bin/activersi'), ...(process.env.PATH ?? '').split(path.delimiter).filter(path.isAbsolute).map(dir => path.join(dir, 'activersi'))];
+  if (process.env.SLOWMM_BACKEND === 'python' || (existsSync(path.join(config.workspace, 'state.json')) && !existsSync(path.join(config.workspace, 'slowmm.redb')))) return undefined;
+  const candidates = config.binary ? [config.binary] : [path.join(os.homedir(), '.local/bin/slowmm'), ...(process.env.PATH ?? '').split(path.delimiter).filter(path.isAbsolute).map(dir => path.join(dir, 'slowmm'))];
   return candidates.find(candidate => {
     try {
       accessSync(candidate, constants.X_OK);
       const check = spawnSync(candidate, ['--version'], {encoding:'utf8', timeout:1500, maxBuffer:4096, shell:false});
-      return check.status === 0 && /^activersi 0\.(?:[3-9]|[1-9]\d+)\.\d+\b|^activersi [1-9]\d*\./.test(check.stdout);
+      return check.status === 0 && /^slowmm 0\.(?:[3-9]|[1-9]\d+)\.\d+\b|^slowmm [1-9]\d*\./.test(check.stdout);
     } catch { return false; }
   });
 }
@@ -33,14 +33,14 @@ export function createBridge(config) {
   let resolved;
   let checked = false;
   async function run(args, { signal, stdin, host = false } = {}) {
-    if (closed) throw new Error('activeRSI plugin is disposed');
+    if (closed) throw new Error('slowMM plugin is disposed');
     signal?.throwIfAborted();
     if (stdin !== undefined && Buffer.byteLength(stdin) > 1_000_000) throw new Error('Proposal exceeds 1 MB');
     let finish;
     const finished = new Promise(resolve => { finish = resolve; });
     if (!checked) { resolved = rustBinary(config); checked = true; }
     const binary = resolved;
-    if (!binary && existsSync(path.join(config.workspace, 'activersi.redb'))) throw new Error('This Rust workspace requires the activeRSI binary');
+    if (!binary && existsSync(path.join(config.workspace, 'slowmm.redb'))) throw new Error('This Rust workspace requires the slowMM binary');
     const prefix = binary ? [] : host ? [fileURLToPath(new URL('./host_bridge.py', import.meta.url))] : ['-c', ENTRY];
     const operation = binary && host ? args[0] === 'prepare' ? ['dream', '--prepare-only'] : ['propose'] : args;
     const child = spawn(binary ?? config.python, [...prefix, '--workspace', config.workspace, ...operation], {
@@ -61,13 +61,13 @@ export function createBridge(config) {
           force.unref();
         };
         entry.stop = stop;
-        const abort = () => stop(new Error('activeRSI operation cancelled; inspect status before retrying writes'));
+        const abort = () => stop(new Error('slowMM operation cancelled; inspect status before retrying writes'));
         signal?.addEventListener('abort', abort, { once: true });
         if (signal?.aborted) abort();
-        const timer = setTimeout(() => stop(new Error('activeRSI operation timed out; inspect status before retrying writes')), config.timeoutMs);
+        const timer = setTimeout(() => stop(new Error('slowMM operation timed out; inspect status before retrying writes')), config.timeoutMs);
         const collect = target => chunk => {
           bytes += chunk.length;
-          if (bytes > 2_000_000) stop(new Error('activeRSI output exceeded 2 MB'));
+          if (bytes > 2_000_000) stop(new Error('slowMM output exceeded 2 MB'));
           else target.push(chunk);
         };
         child.stdout.on('data', collect(out)); child.stderr.on('data', collect(err));
@@ -79,10 +79,10 @@ export function createBridge(config) {
           if (code !== 0) {
             // Core errors may contain observations; keep them in this owner's tool response only.
             const detail = Buffer.concat(out).toString().trim() || Buffer.concat(err).toString().trim();
-            return reject(new Error(`activeRSI exited ${code}: ${detail.slice(0, 4000)}`));
+            return reject(new Error(`slowMM exited ${code}: ${detail.slice(0, 4000)}`));
           }
           try { resolve(JSON.parse(Buffer.concat(out).toString())); }
-          catch { reject(new Error('activeRSI returned invalid JSON')); }
+          catch { reject(new Error('slowMM returned invalid JSON')); }
         });
         child.stdin.end(stdin);
       });
@@ -90,7 +90,7 @@ export function createBridge(config) {
   }
   return { run, async dispose() {
     closed = true;
-    for (const entry of pending) entry.stop?.(new Error('activeRSI plugin unloaded'));
+    for (const entry of pending) entry.stop?.(new Error('slowMM plugin unloaded'));
     await Promise.all([...pending].map(e => e.finished));
   }};
 }

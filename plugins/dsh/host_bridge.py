@@ -5,7 +5,7 @@ import json
 import sys
 import signal
 from pathlib import Path
-from activersi import runtime
+from slowmm import runtime
 
 FILES = ('state.json', 'harness/AGENT.md')
 

@@ -103,7 +103,7 @@ def evaluate(root: Path, candidate: Path, report_path: Path) -> dict:
 
 def atomic_write(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temp_name = tempfile.mkstemp(dir=str(path.parent), prefix=".active-rsi-next-")
+    fd, temp_name = tempfile.mkstemp(dir=str(path.parent), prefix=".slowmm-next-")
     try:
         with os.fdopen(fd, "wb") as stream:
             stream.write(data)
@@ -117,7 +117,7 @@ def atomic_write(path: Path, data: bytes) -> None:
 
 def audit(root: Path, event: dict) -> None:
     # No raw user utterances, documents, or profiles in the audit receipt.
-    audit_dir = root / ".active-rsi"
+    audit_dir = root / ".slowmm"
     audit_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (audit_dir / "events.jsonl").open("a", encoding="utf-8") as stream:
         os.chmod(audit_dir / "events.jsonl", 0o600)
@@ -130,7 +130,7 @@ def _promote(root: Path, candidate: Path, report_path: Path, user_approved: bool
         raise GateError("High-risk changes require actual user approval (--user-approved)")
     old = read_harness(target(root))
     new = read_harness(candidate)
-    revisions = root / ".active-rsi" / "revisions"
+    revisions = root / ".slowmm" / "revisions"
     revisions.mkdir(parents=True, exist_ok=True, mode=0o700)
     rev = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + "-" + digest(old)[:12] + ".md"
     if digest(old) != result["baseline_sha256"] or digest(new) != result["candidate_sha256"]:
@@ -147,7 +147,7 @@ def _promote(root: Path, candidate: Path, report_path: Path, user_approved: bool
 def _rollback(root: Path, revision: str) -> dict:
     if re.fullmatch(r"\d{8}T\d{12}Z-[0-9a-f]{12}\.md", revision) is None:
         raise GateError("Invalid revision ID")
-    previous = read_harness(root / ".active-rsi" / "revisions" / revision)
+    previous = read_harness(root / ".slowmm" / "revisions" / revision)
     old_sha = digest(read_harness(target(root)))
     atomic_write(target(root), previous)
     new_sha = digest(previous)
@@ -158,7 +158,7 @@ def _rollback(root: Path, revision: str) -> dict:
 
 @contextmanager
 def mutation_lock(root: Path):
-    directory = root / ".active-rsi"
+    directory = root / ".slowmm"
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (directory / "mutation.lock").open("a") as stream:
         os.chmod(directory / "mutation.lock", 0o600)
@@ -180,7 +180,7 @@ def rollback(root: Path, revision: str) -> dict:
 
 
 def inspect(root: Path) -> dict:
-    revisions = root / ".active-rsi" / "revisions"
+    revisions = root / ".slowmm" / "revisions"
     return {
         "harness": str(target(root)),
         "sha256": digest(read_harness(target(root))),
@@ -189,7 +189,7 @@ def inspect(root: Path) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="activeRSI: evidence-gated harness evolution")
+    parser = argparse.ArgumentParser(description="slowMM: evidence-gated harness evolution")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("inspect")
