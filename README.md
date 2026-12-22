@@ -71,10 +71,30 @@ The consuming app reads the returned options when it needs them. No third-party 
 
 One process holds the analysis lock. Registry updates use a separate single-writer lock, compare the current version and atomically replace a private snapshot. Readers do not wait for inference. The log stores counts, selected options, opaque evidence IDs and revisions. slowMM does not keep another copy of the messages.
 
+## Component lifecycle
+
+Each periodic analysis can propose one split or merge. It needs at least three distinct filtered messages spanning different conversations or at least 30 minutes. A second pass must independently select the same operation. There is a 30-day cooldown for the affected components. Settings updates to the same component take precedence.
+
+A split transfers fields, current values and the original trigger scope to a new component. A merge requires matching projects, keywords and hook behavior. Incompatible fields block the merge. The original names still resolve through `get` while the referenced fields are active. The model cannot invent field definitions, hint text or commands.
+
+```sh
+slowmm split delivery --field report --into reports
+slowmm merge delivery reports
+slowmm maintain --dry-run
+slowmm archive delivery
+slowmm restore delivery
+slowmm pin delivery
+slowmm unpin delivery
+```
+
+The daily job checks inactivity locally even when no new conversations are available. A component becomes eligible after 90 days without a successful settings read or a hint actually returned by the hook. Registration, option changes, structural changes, restoration and resuming tracking give a fresh grace period. A status check does not count as use. The activity file holds component IDs and timestamps only. Existing registrations start their observation window on first maintenance.
+
+Archived components retain their manifests and values but stop participating in inference and prompt hints. Pin low-frequency components to protect them from structural changes and automatic archiving. A pause also freezes option changes. The audit log includes structural revisions and their evidence IDs.
+
 ## Control and recovery
 
 - `slowmm log` shows recent analyses, reviewed options and revisions.
-- `slowmm undo ID` reverses a component revision and pauses further updates for those components. Undo newer changes to the same field first.
+- `slowmm undo ID` reverses a component revision. Undo newer overlapping changes first. Reverting a setting pauses updates, and reverting an automatic reorganization pins the restored components.
 - `slowmm pause ID` freezes a component while keeping the current settings. `slowmm unregister ID` stops serving it.
 - `slowmm disable` stops future collection. `python3 scripts/schedule.py remove` unloads the macOS schedule.
 
@@ -89,6 +109,7 @@ cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 cargo build --release --locked
 python3 scripts/check_components.py target/release/slowmm
+python3 scripts/check_lifecycle.py target/release/slowmm
 python3 scripts/smoke_mcp.py target/release/slowmm
 target/release/slowmm bench-concurrency
 python3 -m unittest discover -s tests

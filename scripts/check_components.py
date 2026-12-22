@@ -1,6 +1,7 @@
 """Exercise real slowMM processes with an isolated home and a deterministic model double."""
 from concurrent.futures import ThreadPoolExecutor
 import json
+from hashlib import sha256
 import os
 from pathlib import Path
 import subprocess
@@ -14,6 +15,7 @@ def check(binary):
         home = Path(tmp).resolve()
         (home / ".codex").mkdir()
         workspace = home / "state"
+        workspace.mkdir(mode=0o700)
         args = [binary, "--workspace", str(workspace)]
         env = {"HOME": str(home), "PATH": str(home) + os.pathsep + os.environ["PATH"]}
 
@@ -33,10 +35,20 @@ def check(binary):
         fake.write_text(f"""#!{sys.executable}
 from pathlib import Path
 import json,sys,time
-data=json.loads(sys.stdin.read().splitlines()[-1])
+lines=sys.stdin.read().splitlines()
+data=json.loads(lines[-1])
 time.sleep(0.2)
 ids=[r["id"] for r in data["records"]]
 answer={{"findings":[{{"component":"delivery","field":"verification","option":"user_flow","signal":"repeated_preference","evidence":ids}}]}}
+answer["structure"]=[]
+if "editor" in data["components"]:
+    op={{"action":"split","component":"editor","fields":["layout"],"other":"","evidence":ids}}
+    if "editor-layout" in data["components"]:
+        op.update(action="merge",other="editor-layout",fields=[])
+    if "Independently audit" in lines[0] and "decline" in data["components"]:
+        answer={{"findings":[],"structure":[]}}
+    else:
+        answer={{"findings":[],"structure":[op]}}
 Path("result.json").write_text(json.dumps(answer))
 print(json.dumps({{"type":"turn.completed"}}))
 """)
@@ -45,12 +57,14 @@ print(json.dumps({{"type":"turn.completed"}}))
         inputs = [{"session_id": str(i), "ts": now - 30 + i, "text": text} for i, text in enumerate(
             ["Verify in the actual app", "Try the feature on my device", "password test-only"])]
         (home / ".codex/history.jsonl").write_text("".join(json.dumps(r) + "\n" for r in inputs))
+        socket = Path(f"/tmp/slowmm-{os.geteuid()}/{sha256(os.fsencode(workspace)).hexdigest()[:32]}.sock")
         service = subprocess.Popen([*args, "serve-workspace"], env=env,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
-            for _ in range(100):
-                if (workspace / "slowmm.redb").exists():
-                    break
+            deadline = time.monotonic() + 10
+            while not socket.is_socket():
+                if service.poll() is not None or time.monotonic() >= deadline:
+                    raise RuntimeError("Workspace service failed to start")
                 time.sleep(0.01)
             run("init")
             assert run("run")["status"] == "inactive"
@@ -74,10 +88,46 @@ print(json.dumps({{"type":"turn.completed"}}))
             assert run("get", "delivery")["verification"] == "adaptive"
             run("unregister","delivery")
             assert "delivery" not in run("status")["memory"]["settings"]
-            print("48 concurrent jobs, one commit. Preview, scope, repeat, rollback and removal passed.")
+            # Test both model passes, including disagreement and the 30-day cooldown.
+            inputs.append({"session_id":"third","ts":now-20,"text":"Separate formatting from length"})
+            (home / ".codex/history.jsonl").write_text("".join(json.dumps(r) + "\n" for r in inputs))
+            template = Path(__file__).resolve().parents[1] / "components/conversation.json"
+            definition = json.loads(template.read_text())
+            for name in ("editor","decline"):
+                definition["id"] = name
+                manifest = home / (name+".json")
+                manifest.write_text(json.dumps(definition))
+                run("register",str(manifest))
+            rejected = run("run", "--reassess")
+            assert rejected["structure_candidate"] and not rejected["structure_agreed"]
+            assert "editor-layout" not in run("status")["memory"]["settings"]
+            run("unregister","decline")
+            preview = run("run","--dry-run","--reassess")
+            assert preview["structure"]["operation"]["action"] == "split"
+            assert not run("log")["structure"]
+            split = run("run","--reassess")
+            assert split["structure"]["automatic"] and split["applied"] == 1
+            assert run("get","editor-layout") == {"layout":"adaptive"}
+            assert run("get","editor") == {"detail":"adaptive","layout":"adaptive"}
+            assert run("run","--reassess")["applied"] == 0
+            # Advance an isolated fixture's lifecycle clock only.
+            snapshot = workspace / "memory.json"
+            state = json.loads(snapshot.read_text())
+            state["lifecycle"]["events"][-1]["at"] = now - 31*86400
+            snapshot.write_text(json.dumps(state))
+            merged = run("run","--reassess")
+            assert merged["structure"]["operation"]["action"] == "merge"
+            assert merged["structure"]["automatic"] and merged["applied"] == 1
+            assert "editor-layout" not in run("status")["memory"]["settings"]
+            assert run("get","editor-layout") == {"layout":"adaptive"}
+            run("undo",str(merged["structure"]["revision"]))
+            assert "editor-layout" in run("status")["memory"]["pinned"]
+            print("48 concurrent jobs, one commit. Preview, scope, rollback, model disagreement, split, cooldown and merge passed.")
         finally:
             service.terminate()
             service.wait(5)
+            socket.unlink(missing_ok=True)
+            socket.with_suffix(".owner").unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

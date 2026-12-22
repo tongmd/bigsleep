@@ -15,6 +15,7 @@ jobs:
       - run: cargo test --locked && cargo build --locked --release
       - run: python3 scripts/smoke_mcp.py "$PWD/target/release/slowmm"
       - run: python3 scripts/check_components.py "$PWD/target/release/slowmm"
+      - run: python3 scripts/check_lifecycle.py "$PWD/target/release/slowmm"
       - run: '! grep -E ''name = "(rusqlite|libsqlite3-sys|cc|ring)"'' Cargo.lock'
   test:
     runs-on: ubuntu-latest
