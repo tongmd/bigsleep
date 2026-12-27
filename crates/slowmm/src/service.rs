@@ -264,12 +264,19 @@ struct Permit(Arc<AtomicUsize>);
 
 impl Permit {
     fn get(counter: &Arc<AtomicUsize>) -> Option<Self> {
-        counter
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |count| {
-                (count < 256).then_some(count + 1)
-            })
-            .ok()?;
-        Some(Self(counter.clone()))
+        let mut count = counter.load(Ordering::Relaxed);
+        while count < 256 {
+            match counter.compare_exchange_weak(
+                count,
+                count + 1,
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => return Some(Self(counter.clone())),
+                Err(current) => count = current,
+            }
+        }
+        None
     }
 }
 
@@ -599,4 +606,21 @@ fn http(client: Client, address: SocketAddr) -> Result<()> {
         });
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn permits_enforce_the_connection_limit_and_release_on_drop() {
+        let counter = Arc::new(AtomicUsize::new(0));
+        let mut permits: Vec<_> = (0..256).map(|_| Permit::get(&counter).unwrap()).collect();
+        assert!(Permit::get(&counter).is_none());
+
+        permits.pop();
+        assert!(Permit::get(&counter).is_some());
+        drop(permits);
+        assert_eq!(counter.load(Ordering::Relaxed), 0);
+    }
 }
