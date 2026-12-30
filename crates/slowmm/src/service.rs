@@ -264,11 +264,22 @@ struct Permit(Arc<AtomicUsize>);
 
 impl Permit {
     fn get(counter: &Arc<AtomicUsize>) -> Option<Self> {
-        counter
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |count| {
-                (count < 256).then_some(count + 1)
-            })
-            .ok()?;
+        // Keep the permit limit atomic on both Rust 1.85 and current stable.
+        let mut count = counter.load(Ordering::Relaxed);
+        loop {
+            if count >= 256 {
+                return None;
+            }
+            match counter.compare_exchange_weak(
+                count,
+                count + 1,
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => break,
+                Err(current) => count = current,
+            }
+        }
         Some(Self(counter.clone()))
     }
 }
