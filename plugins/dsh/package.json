@@ -10,7 +10,7 @@
   "keywords": ["deepseek", "dsh", "cordis", "agent-skills", "continual-learning"],
   "scripts": {"test": "node --test tests/*.test.mjs"},
   "engines": {"node": ">=22.19.0"},
-  "license": "MIT",
+  "license": "Apache-2.0",
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.0.5",
     "@deepseek-ai/dsh-tools": "0.2.1-rc.5",

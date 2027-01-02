@@ -1,7 +1,7 @@
 ---
 name: slowmm
 description: Check slowMM periodic memory, register, split, merge, archive or restore components, inspect evidence and roll back settings or manage separately evaluated harness changes.
-license: MIT
+license: Apache-2.0
 compatibility: Any agent with MCP or shell access; the Rust CLI supports macOS and Linux. Python 3.10+ provides a separate legacy fallback.
 metadata:
   version: "0.4.0"

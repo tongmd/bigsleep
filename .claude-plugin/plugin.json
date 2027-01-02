@@ -4,6 +4,6 @@
   "description": "Periodic memory for registered components of personal agents",
   "author": {"name": "Tong Zhang"},
   "repository": "https://github.com/tongmd/slowMM",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "keywords": ["continual-learning", "agent-skills", "mcp"]
 }
