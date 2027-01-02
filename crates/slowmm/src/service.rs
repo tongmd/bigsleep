@@ -611,3 +611,20 @@ fn http(client: Client, address: SocketAddr) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn permits_enforce_the_connection_limit_and_release_on_drop() {
+        let counter = Arc::new(AtomicUsize::new(0));
+        let mut permits: Vec<_> = (0..256).map(|_| Permit::get(&counter).unwrap()).collect();
+        assert!(Permit::get(&counter).is_none());
+
+        permits.pop();
+        assert!(Permit::get(&counter).is_some());
+        drop(permits);
+        assert_eq!(counter.load(Ordering::Relaxed), 0);
+    }
+}
