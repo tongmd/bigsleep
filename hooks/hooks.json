@@ -1,5 +1,5 @@
 {
-  "description": "Opt-in local slowMM harness hint",
+  "description": "Opt-in local BigSleep harness hint",
   "hooks": {
     "SessionStart": [{"hooks":[{"type":"command","command":"sh \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\"","timeout":2}]}]
   }

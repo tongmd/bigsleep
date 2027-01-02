@@ -18,7 +18,7 @@ import subprocess
 import threading
 import time
 
-import slowmm_gate as gate
+import bigsleep_gate as gate
 
 MAX_OUTPUT = 1_048_576
 MAX_ERROR = 65_536
@@ -169,7 +169,7 @@ def evaluate(root, candidate, cases_path, command, timeout=60, max_questions=1,
     baseline = gate.read_harness(gate.target(root))
     proposed = gate.read_harness(candidate)
     budget = {'timeout_seconds': timeout, 'max_questions': max_questions, 'max_cost': max_cost}
-    report = {'schema': 'slowMM.evaluation.v1', 'status': 'running', 'risk': risk,
+    report = {'schema': 'BigSleep.evaluation.v1', 'status': 'running', 'risk': risk,
               'baseline_sha256': gate.digest(baseline), 'candidate_sha256': gate.digest(proposed),
               'cases_sha256': gate.digest(json.dumps(cases, sort_keys=True, allow_nan=False).encode()),
               'cases_hash_format': 'sorted-key-json',
@@ -235,7 +235,7 @@ def main():
                           'completed_runs': len(report['runs'])}))
         return 0 if report['status'] == 'completed' else 2
     except (OSError, ValueError, gate.GateError) as exc:
-        failure = {'schema': 'slowMM.evaluation.v1', 'status': 'failed',
+        failure = {'schema': 'BigSleep.evaluation.v1', 'status': 'failed',
                    'error': str(exc), 'cases': [], 'runs': []}
         if output_allowed:
             try:

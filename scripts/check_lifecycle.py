@@ -52,7 +52,7 @@ def check(binary):
 
         # Wait for our own listener so init never starts a second, detached service.
         digest = sha256(os.fsencode(workspace)).hexdigest()[:32]
-        socket = Path(f"/tmp/slowmm-{os.geteuid()}/{digest}.sock")
+        socket = Path(f"/tmp/bigsleep-{os.geteuid()}/{digest}.sock")
         service = subprocess.Popen([*args, "serve-workspace"], env=env, cwd=home)
         try:
             deadline = time.monotonic() + 10

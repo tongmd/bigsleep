@@ -5,13 +5,13 @@ import { createNativeHost } from './native-host.mjs';
 
 test('official DSH registries expose native tools, commands and prompt and unwind on disposal', async t => {
   const ctx = await createNativeHost(t);
-  // Contract fixture, deliberately independent of the slowMM adapter implementation.
+  // Contract fixture, deliberately independent of the BigSleep adapter implementation.
   const fiber = ctx.plugin({
-    name: 'slowmm-contract-fixture',
+    name: 'bigsleep-contract-fixture',
     inject: ['tools', 'commands', 'systemPrompt'],
     apply(pluginCtx) {
       pluginCtx.tools.register(defineTool({
-        name: 'slowmm_contract_probe', description: 'Inspect the contract fixture', parameters: {},
+        name: 'bigsleep_contract_probe', description: 'Inspect the contract fixture', parameters: {},
         output: {
           schema: { type: 'object', additionalProperties: false, properties: { state: { type: 'string', required: true } } },
           render: (_args, value) => [{ type: 'text', text: value.state }],
@@ -21,21 +21,21 @@ test('official DSH registries expose native tools, commands and prompt and unwin
           return { state: 'proposal' };
         },
       }));
-      pluginCtx.commands.register({ name: 'slowmm-contract', description: 'Inspect fixture', handler: () => ({ kind: 'success', text: 'proposal' }) });
-      pluginCtx.systemPrompt.section({ name: 'slowmm-contract', order: 4000, text: 'Apply only promoted changes.', interpolate: false });
+      pluginCtx.commands.register({ name: 'bigsleep-contract', description: 'Inspect fixture', handler: () => ({ kind: 'success', text: 'proposal' }) });
+      pluginCtx.systemPrompt.section({ name: 'bigsleep-contract', order: 4000, text: 'Apply only promoted changes.', interpolate: false });
     },
   });
   await fiber;
   const assembly = await ctx.systemPrompt.assemble();
-  assert.ok(assembly.tools.some(tool => tool.name === 'slowmm_contract_probe'));
-  assert.ok(assembly.sections.some(section => section.name === 'slowmm-contract'));
-  const result = await ctx.tools.execute({ name: 'slowmm_contract_probe', callId: 'contract-fixture', arguments: {}, signal: new AbortController().signal });
+  assert.ok(assembly.tools.some(tool => tool.name === 'bigsleep_contract_probe'));
+  assert.ok(assembly.sections.some(section => section.name === 'bigsleep-contract'));
+  const result = await ctx.tools.execute({ name: 'bigsleep_contract_probe', callId: 'contract-fixture', arguments: {}, signal: new AbortController().signal });
   assert.equal(result.isError, false);
   assert.deepEqual(result.value, { state: 'proposal' });
   // Command discovery only: executing a command requires a real Session log.
-  assert.equal(ctx.commands.find({}, 'slowmm-contract').name, 'slowmm-contract');
+  assert.equal(ctx.commands.find({}, 'bigsleep-contract').name, 'bigsleep-contract');
   await fiber.dispose();
-  assert.equal(ctx.tools.get('slowmm_contract_probe'), undefined);
-  assert.equal(ctx.commands.find({}, 'slowmm-contract'), undefined);
-  assert.ok(!(await ctx.systemPrompt.assemble()).sections.some(section => section.name === 'slowmm-contract'));
+  assert.equal(ctx.tools.get('bigsleep_contract_probe'), undefined);
+  assert.equal(ctx.commands.find({}, 'bigsleep-contract'), undefined);
+  assert.ok(!(await ctx.systemPrompt.assemble()).sections.some(section => section.name === 'bigsleep-contract'));
 });

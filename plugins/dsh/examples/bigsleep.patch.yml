@@ -1,0 +1,9 @@
+# DSH 0.2.1-rc.5 patch-list overlay for a single-user profile.
+# Replace the three absolute paths with your installation paths.
+- insert:
+    - id: bigsleep
+      name: /absolute/path/to/BigSleep/plugins/dsh/index.mjs
+      config:
+        workspace: /absolute/path/to/private/bigsleep-workspace
+        coreRoot: /absolute/path/to/BigSleep
+        python: python3

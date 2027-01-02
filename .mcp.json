@@ -1,5 +1,5 @@
 {
   "mcpServers": {
-    "slowmm": {"command": "slowmm", "args": ["mcp"]}
+    "bigsleep": {"command": "bigsleep", "args": ["mcp"]}
   }
 }

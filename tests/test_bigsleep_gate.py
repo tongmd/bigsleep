@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import slowmm_gate as ar
+import bigsleep_gate as ar
 
 
 class HarnessGateTests(unittest.TestCase):
@@ -43,7 +43,7 @@ class HarnessGateTests(unittest.TestCase):
         self.assertEqual(ar.target(self.root).read_text(), "Improved policy\n")
         self.assertEqual(ar.rollback(self.root, result["revision"])["status"], "rolled_back")
         self.assertEqual(ar.target(self.root).read_text(), "Original policy\n")
-        self.assertEqual(len((self.root / ".slowmm" / "events.jsonl").read_text().splitlines()), 2)
+        self.assertEqual(len((self.root / ".bigsleep" / "events.jsonl").read_text().splitlines()), 2)
 
     def test_regression_rejected(self):
         cases = self.cases()

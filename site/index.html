@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="slowMM. An evidence-gated continual-learning plugin for personal agents.">
-  <meta property="og:image" content="./slowmm-banner.png?v=20261207f">
-  <title>slowMM — Continual learning for personal agents</title>
+  <meta name="description" content="BigSleep. An evidence-gated continual-learning plugin for personal agents.">
+  <meta property="og:image" content="./bigsleep-banner.png?v=20261207f">
+  <title>BigSleep — Continual learning for personal agents</title>
   <link rel="icon" href="favicon.ico?v=20261207f" sizes="any">
   <link rel="icon" type="image/png" href="favicon-96x96.png?v=20261207f" sizes="96x96">
   <link rel="stylesheet" href="style.css">
@@ -13,7 +13,7 @@
 </head>
 <body>
   <header class="mast frame">
-    <a class="brand" href="./"><img src="favicon-96x96.png?v=20261207f" alt="" width="30" height="30" style="border-radius:7px;">slowMM</a>
+    <a class="brand" href="./"><img src="favicon-96x96.png?v=20261207f" alt="" width="30" height="30" style="border-radius:7px;">BigSleep</a>
     <nav aria-label="Sections"><a href="#loop" data-zh="学习循环">The loop</a><a href="#benchmark" data-zh="并发实测">Benchmark</a><a href="#connect" data-zh="接入">Connect</a></nav>
     <div class="languages" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><span>/</span><button type="button" data-lang="zh" aria-pressed="false">中文</button></div>
   </header>
@@ -22,7 +22,7 @@
       <div class="intro">
         <p class="label issue" data-zh="发布档案 / V0.4.0">RELEASE NOTES / V0.4.0</p>
         <h1 data-zh="基于反复偏好的可撤回预设配置">Reversible Preset Selection from Recurring Preferences</h1>
-        <p class="lead" data-zh="slowMM 在本机定期从已授权的 Codex 与 Claude Code 对话中筛选用户消息，调用已登录的 Codex 云端模型分析偏好并由同一模型独立复核，仅在双方一致时从注册组件的预设项中更新已注册字段，且所有改动均可撤回。">slowMM periodically filters local user messages from authorized Codex and Claude Code sessions, checks recurring preferences through two independent passes of your signed-in Codex cloud model, and applies reversible preset choices to registered fields only when both passes agree.</p>
+        <p class="lead" data-zh="BigSleep 在本机定期从已授权的 Codex 与 Claude Code 对话中筛选用户消息，调用已登录的 Codex 云端模型分析偏好并由同一模型独立复核，仅在双方一致时从注册组件的预设项中更新已注册字段，且所有改动均可撤回。">BigSleep periodically filters local user messages from authorized Codex and Claude Code sessions, checks recurring preferences through two independent passes of your signed-in Codex cloud model, and applies reversible preset choices to registered fields only when both passes agree.</p>
         <p class="spec" data-zh="本机调度，云端分析，可回滚">LOCAL SCHEDULE, CLOUD ANALYSIS, REVERSIBLE SETTINGS</p>
       </div>
       <div class="connect" id="connect">
@@ -33,16 +33,16 @@
         </div>
         <section id="prompt" role="tabpanel" aria-labelledby="prompt-tab" tabindex="0">
           <p data-zh="复制并粘贴给你的个人 Agent。">Copy &amp; paste to your personal agent.</p>
-          <pre tabindex="0" data-zh="请阅读 slowMM 的 README，预览 slowmm install --hooks。列出接入的组件和用户记录来源，说明向已登录的 Codex 云端模型发送哪些信息，确认后再开启定期分析。">Read the slowMM README. Preview slowmm install --hooks and show the components, sources and data sent to the signed-in Codex model. Ask before enabling periodic analysis.</pre>
+          <pre tabindex="0" data-zh="请阅读 BigSleep 的 README，预览 bigsleep install --hooks。列出接入的组件和用户记录来源，说明向已登录的 Codex 云端模型发送哪些信息，确认后再开启定期分析。">Read the BigSleep README. Preview bigsleep install --hooks and show the components, sources and data sent to the signed-in Codex model. Ask before enabling periodic analysis.</pre>
           <button type="button" class="copy" data-zh="复制提示词">Copy agent prompt</button>
         </section>
         <section id="commands" role="tabpanel" aria-labelledby="commands-tab" tabindex="0" hidden>
           <p data-zh="先从仓库安装 Rust CLI，再选择平台。">Install the Rust CLI from the repository, then pick your host.</p>
           <ul class="commands">
-            <li><span>Components</span><code>slowmm register --defaults</code></li>
-            <li><span>Claude Code</span><code>slowmm install --targets claude --hooks</code></li>
-            <li><span data-zh="本地配置">Local setup</span><code>slowmm install --targets codex --hooks</code></li>
-            <li><span>DeepSeek Harness</span><code>slowmm install --targets dsh</code></li>
+            <li><span>Components</span><code>bigsleep register --defaults</code></li>
+            <li><span>Claude Code</span><code>bigsleep install --targets claude --hooks</code></li>
+            <li><span data-zh="本地配置">Local setup</span><code>bigsleep install --targets codex --hooks</code></li>
+            <li><span>DeepSeek Harness</span><code>bigsleep install --targets dsh</code></li>
           </ul>
         </section>
         <p class="hosts">Codex, Claude Code, Antigravity, DeepSeek Harness, OpenCode, Cursor</p>
@@ -61,7 +61,7 @@
     <section class="section" id="benchmark">
       <div class="section-head"><p class="label" data-zh="02 / 并发实测">02 / BENCHMARK</p><h2 data-zh="64 个读取线程，16 个写入线程">64 readers. 16 writers.</h2></div>
       <div class="bench">
-        <div><p data-zh="ArcSwap 提供无锁快照读取；单写入线程将变更批量提交到纯 Rust 的 redb。队列满时显式拒绝，不静默丢弃。">ArcSwap serves lock-free snapshots. One writer batches mutations into pure-Rust redb transactions. A full queue rejects excess work explicitly.</p><code>slowmm bench-concurrency</code></div>
+        <div><p data-zh="ArcSwap 提供无锁快照读取；单写入线程将变更批量提交到纯 Rust 的 redb。队列满时显式拒绝，不静默丢弃。">ArcSwap serves lock-free snapshots. One writer batches mutations into pure-Rust redb transactions. A full queue rejects excess work explicitly.</p><code>bigsleep bench-concurrency</code></div>
         <div class="results">
           <table><thead><tr><th scope="col" data-zh="操作">Operation</th><th scope="col" data-zh="每秒">ops/s</th><th scope="col">p50</th><th scope="col">p95</th><th scope="col">p99</th></tr></thead><tbody>
             <tr><th scope="row" data-zh="快照读取">Snapshot reads</th><td>89,433,777</td><td>0.042</td><td>0.083</td><td>0.125</td></tr>
@@ -72,6 +72,6 @@
       </div>
     </section>
   </main>
-  <footer class="frame foot"><span>slowMM / 0.4.0 / Apache-2.0</span><a href="https://github.com/tongmd/slowMM#readme" data-zh="安装说明">README</a><a href="https://github.com/tongmd/slowMM">GitHub ↗</a></footer>
+  <footer class="frame foot"><span>BigSleep / 0.4.0 / Apache-2.0</span><a href="https://github.com/tongmd/bigsleep#readme" data-zh="安装说明">README</a><a href="https://github.com/tongmd/bigsleep">GitHub ↗</a></footer>
 </body>
 </html>

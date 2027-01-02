@@ -1,0 +1,4 @@
+interface:
+  display_name: "BigSleep"
+  short_description: "Review periodic memory and registered components"
+  default_prompt: "Use $bigsleep to check the latest analysis and the active component settings."

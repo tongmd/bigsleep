@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Manage the current user's macOS slowMM schedule."""
+"""Manage the current user's macOS BigSleep schedule."""
 
 import argparse
 import fcntl
@@ -15,7 +15,7 @@ import tempfile
 import time
 
 
-LABEL = "local.slowmm.daily"
+LABEL = "local.bigsleep.daily"
 DOMAIN = f"gui/{os.getuid()}"
 SERVICE = f"{DOMAIN}/{LABEL}"
 PLIST = Path.home() / "Library" / "LaunchAgents" / f"{LABEL}.plist"
@@ -29,7 +29,7 @@ def schedule(binary, clock):
         # launchd coalesces missed calendar events when the Mac wakes up.
         "StartCalendarInterval": {"Hour": hour, "Minute": minute},
         "EnvironmentVariables": {
-            "SLOWMM_AGENT": LABEL,
+            "BIGSLEEP_AGENT": LABEL,
             "PATH": f"{Path.home()}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
         },
         "ProcessType": "Background",
@@ -76,7 +76,7 @@ def inspect():
         status.update(binary=binary, time=clock)
     if details is not None:
         lines = {line.strip() for line in details.splitlines()}
-        if not config or not {f"path = {PLIST}", f"program = {binary}", f"SLOWMM_AGENT => {LABEL}"} <= lines:
+        if not config or not {f"path = {PLIST}", f"program = {binary}", f"BIGSLEEP_AGENT => {LABEL}"} <= lines:
             raise RuntimeError("Refusing to manage a different job under this label")
         for field in ("state", "runs", "last exit code"):
             match = re.search(rf"^\s*{field} = ([-a-z0-9 ]+)$", details, re.M)
@@ -106,7 +106,7 @@ def manage(args):
     if args.command == "install":
         binary = args.binary.expanduser().absolute()
         if not binary.is_file() or not os.access(binary, os.X_OK):
-            raise RuntimeError("slowMM binary is missing or not executable")
+            raise RuntimeError("BigSleep binary is missing or not executable")
         new = schedule(binary, args.time)
     if new == old and status["loaded"] == bool(new):
         return status
@@ -147,7 +147,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     install = commands.add_parser("install")
-    install.add_argument("--binary", "--bin", type=Path, default=Path.home() / ".local/bin/slowmm")
+    install.add_argument("--binary", "--bin", type=Path, default=Path.home() / ".local/bin/bigsleep")
     install.add_argument("--time", default="03:30", help="local HH:MM (default 03:30)")
     commands.add_parser("status")
     commands.add_parser("remove")

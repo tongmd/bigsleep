@@ -86,7 +86,7 @@ pub fn analyze(model: &str, prompt: &str, schema: &Value) -> Result<Value> {
     );
     let home = env::var_os("HOME").context("HOME is required for Codex authentication")?;
     let dir = tempfile::Builder::new()
-        .prefix("slowmm-")
+        .prefix("bigsleep-")
         .permissions(fs::Permissions::from_mode(0o700))
         .tempdir()?;
     let path = dir.path();

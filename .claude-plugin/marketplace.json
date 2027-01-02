@@ -1,6 +1,6 @@
 {
-  "name": "tongmd-slowmm",
+  "name": "tongmd-bigsleep",
   "owner": {"name": "Tong Zhang"},
-  "metadata": {"description": "slowMM personal-agent learning tools"},
-  "plugins": [{"name": "slowmm", "source": "./", "version": "0.4.0", "description": "Periodic memory for registered agent components"}]
+  "metadata": {"description": "BigSleep personal-agent learning tools"},
+  "plugins": [{"name": "bigsleep", "source": "./", "version": "0.4.0", "description": "Periodic memory for registered agent components"}]
 }

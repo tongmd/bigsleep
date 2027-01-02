@@ -140,7 +140,7 @@ pub struct Store {
 
 impl Store {
     pub fn open(root: &Path) -> Result<Self> {
-        let database = Database::create(root.join("slowmm.redb"))?;
+        let database = Database::create(root.join("bigsleep.redb"))?;
         let mut initial = WorkspaceSnapshot::default();
         let transaction = database.begin_write()?;
         for (index, definition) in TABLES.iter().enumerate() {
@@ -176,7 +176,7 @@ impl Store {
         let view = snapshot.clone();
         let path = root.join("harness/AGENT.md");
         thread::Builder::new()
-            .name("slowmm-writer".into())
+            .name("bigsleep-writer".into())
             .spawn(move || {
                 while let Ok(first) = receiver.recv() {
                     let mut batch = vec![first];
@@ -267,7 +267,7 @@ fn commit(database: &Database, view: &ArcSwap<WorkspaceSnapshot>, path: &Path, b
         Err(error) => (Some(error), None),
     };
     if let Some(error) = &mirror {
-        eprintln!("slowMM: harness mirror requires repair: {error:#}");
+        eprintln!("BigSleep: harness mirror requires repair: {error:#}");
     }
     for (sender, mut result, changed) in replies {
         if let Some(error) = failed.as_ref().filter(|_| changed) {

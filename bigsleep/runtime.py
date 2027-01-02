@@ -93,18 +93,18 @@ def policy(value):
             "minimum_value": number(value.get("minimum_value"), "minimum_value", 0, 1)}
 
 
-POLICY_BLOCK = re.compile(r"<!-- slowmm-policy\s*\n(.*?)\n-->", re.DOTALL)
+POLICY_BLOCK = re.compile(r"<!-- bigsleep-policy\s*\n(.*?)\n-->", re.DOTALL)
 
 
 def bundle_harness(harness, settings):
     body = POLICY_BLOCK.sub("", harness).rstrip()
-    return body + "\n\n<!-- slowmm-policy\n" + json.dumps(policy(settings), sort_keys=True) + "\n-->\n"
+    return body + "\n\n<!-- bigsleep-policy\n" + json.dumps(policy(settings), sort_keys=True) + "\n-->\n"
 
 
 def harness_policy(harness):
     blocks = POLICY_BLOCK.findall(harness)
     if len(blocks) != 1:
-        raise RuntimeError("Harness must contain exactly one slowmm-policy block")
+        raise RuntimeError("Harness must contain exactly one bigsleep-policy block")
     return policy(json.loads(blocks[0]))
 
 
@@ -112,11 +112,11 @@ def harness_policy(harness):
 def locked(root):
     if not (root / "state.json").is_file():
         raise RuntimeError("Workspace is not initialized; run init first")
-    lock = root / ".lock"
+    lock = root / ".bigsleep.lock"
     try:
         fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError as exc:
-        raise RuntimeError("Workspace busy; if its process crashed, inspect and remove .lock") from exc
+        raise RuntimeError("Workspace busy; if its process crashed, inspect and remove .bigsleep.lock") from exc
     try:
         os.write(fd, str(os.getpid()).encode())
         os.close(fd)
@@ -325,8 +325,8 @@ def status(root):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="slowMM: discover needs while awake, improve during sleep")
-    parser.add_argument("--workspace", type=Path, default=Path(".slowmm/workspace"))
+    parser = argparse.ArgumentParser(description="BigSleep: discover needs while awake, improve during sleep")
+    parser.add_argument("--workspace", type=Path, default=Path.home() / ".bigsleep/workspace")
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init")
     init.add_argument("--adapter-command", help='JSON argv array, e.g. ["python3", "/path/to/adapter.py"]')

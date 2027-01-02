@@ -19,11 +19,11 @@ const TARGETS: [&str; 6] = [
 const SKILL: [(&str, &str); 3] = [
     (
         "SKILL.md",
-        include_str!("../../../skills/slowmm/SKILL.md.in"),
+        include_str!("../../../skills/bigsleep/SKILL.md.in"),
     ),
     (
         "agents/openai.yaml",
-        include_str!("../../../skills/slowmm/agents/openai.yaml"),
+        include_str!("../../../skills/bigsleep/agents/openai.yaml"),
     ),
     (
         "references/protocol.md",
@@ -131,10 +131,10 @@ impl Plan<'_> {
             .filter_map(|h| h["command"].as_str())
         {
             ensure!(
-                !(existing.contains("/slowmm' --workspace '")
+                !(existing.contains("/bigsleep' --workspace '")
                     && existing.ends_with("' hook")
                     && existing != command),
-                "A different slowMM workspace is already connected. Remove its prompt hook before switching."
+                "A different BigSleep workspace is already connected. Remove its prompt hook before switching."
             );
         }
         if groups
@@ -182,12 +182,12 @@ impl Plan<'_> {
         } else {
             json!({"type":"stdio","command":self.binary,"args":["--workspace",self.workspace,"mcp"]})
         };
-        if servers.get("slowmm") == Some(&entry) {
+        if servers.get("bigsleep") == Some(&entry) {
             self.notes
                 .push(json!({"target":target,"path":path,"action":"unchanged"}));
             return Ok(());
         }
-        servers.insert("slowmm".into(), entry);
+        servers.insert("bigsleep".into(), entry);
         self.change(
             target,
             path,
@@ -216,13 +216,13 @@ impl Plan<'_> {
         let servers = config["mcp_servers"]
             .as_table_like_mut()
             .context("Expected Codex mcp_servers table")?;
-        if servers.get("slowmm").is_none() {
-            servers.insert("slowmm", Item::Table(Table::new()));
+        if servers.get("bigsleep").is_none() {
+            servers.insert("bigsleep", Item::Table(Table::new()));
         }
         let entry = servers
-            .get_mut("slowmm")
+            .get_mut("bigsleep")
             .and_then(Item::as_table_like_mut)
-            .context("Expected Codex slowmm table")?;
+            .context("Expected Codex bigsleep table")?;
         let binary = self.binary.to_str().context("Non-UTF-8 binary path")?;
         if entry.get("command").and_then(Item::as_str) != Some(binary) {
             entry.insert("command", value(binary));
@@ -260,15 +260,15 @@ impl Plan<'_> {
                     continue;
                 }
                 found = true;
-                let base = profile.join("slowmm-plugin");
+                let base = profile.join("bigsleep-plugin");
                 let before = original(&patch)?;
                 let existing = std::str::from_utf8(before.as_deref().unwrap_or_default())?;
-                let start = "# >>> slowMM managed >>>";
-                let end = "# <<< slowMM managed <<<";
+                let start = "# >>> BigSleep managed >>>";
+                let end = "# <<< BigSleep managed <<<";
                 let unmanaged = if let Some((first, rest)) = existing.split_once(start) {
                     let (_, last) = rest
                         .split_once(end)
-                        .context("Unterminated slowMM managed block")?;
+                        .context("Unterminated BigSleep managed block")?;
                     format!("{first}{}", last.strip_prefix('\n').unwrap_or(last))
                 } else {
                     existing.to_owned()
@@ -284,14 +284,14 @@ impl Plan<'_> {
                         )
                     };
                     if layers.into_iter().flatten().any(|patch| {
-                        patch["id"].as_str() == Some("slowmm")
+                        patch["id"].as_str() == Some("bigsleep")
                             || patch["insert"]
                                 .as_sequence()
                                 .into_iter()
                                 .flatten()
-                                .any(|entry| entry["id"].as_str() == Some("slowmm"))
+                                .any(|entry| entry["id"].as_str() == Some("bigsleep"))
                     }) {
-                        self.notes.push(json!({"target":"dsh","path":patch,"action":"preserved existing unmanaged slowMM entry"}));
+                        self.notes.push(json!({"target":"dsh","path":patch,"action":"preserved existing unmanaged BigSleep entry"}));
                         continue;
                     }
                     ensure!(
@@ -299,7 +299,7 @@ impl Plan<'_> {
                         "DSH patch ends with a YAML document marker; cannot safely append"
                     );
                 }
-                let overlay = json!([{"insert":[{"id":"slowmm","name":base.join("index.mjs"),"config":{"workspace":self.workspace,"binary":self.binary}}]}]);
+                let overlay = json!([{"insert":[{"id":"bigsleep","name":base.join("index.mjs"),"config":{"workspace":self.workspace,"binary":self.binary}}]}]);
                 let mut updated = unmanaged;
                 if !updated.is_empty() && !updated.ends_with('\n') {
                     updated.push('\n');
@@ -325,7 +325,7 @@ impl Plan<'_> {
     }
 
     fn apply(mut self, dry_run: bool) -> Result<Value> {
-        let backup_root = self.home.join(".slowmm/backups");
+        let backup_root = self.home.join(".bigsleep/backups");
         for (target, path, before, after) in self.changes {
             let backup = before.as_ref().map(|bytes| {
                 let digest = sha(path.as_os_str().as_encoded_bytes());
@@ -407,7 +407,7 @@ pub fn run(
             _ => unreachable!(),
         };
         let present = base.is_dir();
-        plan.files(target, &base.join("skills/slowmm"), &SKILL)?;
+        plan.files(target, &base.join("skills/bigsleep"), &SKILL)?;
         if hooks && matches!(target, "codex" | "claude") {
             plan.prompt_hook(
                 target,

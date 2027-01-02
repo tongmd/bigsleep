@@ -28,7 +28,7 @@ def run(binary):
         daemon = subprocess.Popen([*cli, 'serve-workspace'], stdout=subprocess.DEVNULL)
         stack.callback(daemon.wait, 5)
         stack.callback(daemon.terminate)
-        address = Path(f'/tmp/slowmm-{os.geteuid()}/{digest(str(root))[:32]}.sock')
+        address = Path(f'/tmp/bigsleep-{os.geteuid()}/{digest(str(root))[:32]}.sock')
         for _ in range(200):
             if address.exists():
                 stack.callback(address.unlink, missing_ok=True)
@@ -65,7 +65,7 @@ def run(binary):
             return result['result']
 
         def tool(name, args=None):
-            result = rpc('tools/call', {'name': 'slowmm_' + name, 'arguments': args or {}})
+            result = rpc('tools/call', {'name': 'bigsleep_' + name, 'arguments': args or {}})
             assert not result['isError'], result
             return result['structuredContent']
 
@@ -102,7 +102,7 @@ def run(binary):
         assert len(set(ids)) == 64 and tool('status')['observations'] == 65
         events = []
 
-        class Canon(BaseHTTPRequestHandler):
+        class Seedmem(BaseHTTPRequestHandler):
             def do_POST(self):
                 event = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
                 events.append((self.path, event))
@@ -117,23 +117,23 @@ def run(binary):
         report_path.write_text(json.dumps(args['report']))
         rules_path.write_text(json.dumps([{'text': 'Show priorities first.', 'scope': 'global',
                                            'evidence': 'Explicit approval in the test fixture.'}]))
-        with ThreadingHTTPServer(('127.0.0.1', 0), Canon) as canon:
-            origin = f'http://127.0.0.1:{canon.server_port}'
-            worker = Thread(target=canon.serve_forever, daemon=True)
+        with ThreadingHTTPServer(('127.0.0.1', 0), Seedmem) as seedmem:
+            origin = f'http://127.0.0.1:{seedmem.server_port}'
+            worker = Thread(target=seedmem.serve_forever, daemon=True)
             worker.start()
             try:
                 for _ in range(2):
                     result = cmd('promote', '--cycle', proposal['cycle']['id'], '--report', str(report_path),
-                                 '--canon-url', origin, '--canon-rules', str(rules_path), '--user-approved')
-                    assert result['canon_sync'] == 'synced'
+                                 '--seedmem-url', origin, '--seedmem-rules', str(rules_path), '--user-approved')
+                    assert result['seedmem_sync'] == 'synced'
                     cmd('rollback', '--revision', result['revision'])
             finally:
-                canon.shutdown()
+                seedmem.shutdown()
                 worker.join()
         assert len(events) == 2 and events[0] == events[1] and events[0][0] == '/v1/ingest'
         result = cmd('promote', '--cycle', proposal['cycle']['id'], '--report', str(report_path),
-                     '--canon-url', origin, '--canon-rules', str(rules_path), '--user-approved')
-        assert result['status'] == 'promoted' and result['canon_sync'].startswith('unavailable')
+                     '--seedmem-url', origin, '--seedmem-rules', str(rules_path), '--user-approved')
+        assert result['status'] == 'promoted' and result['seedmem_sync'].startswith('unavailable')
         with socket.socket() as probe:
             probe.bind(('127.0.0.1', 0))
             port = probe.getsockname()[1]
@@ -152,8 +152,8 @@ def run(binary):
             assert error.code == 403
         else:
             raise AssertionError('untrusted Origin accepted')
-        print('MCP stdio lifecycle, 64 parallel CLI writes, Canon mock/offline and Streamable HTTP smoke passed.')
+        print('MCP stdio lifecycle, 64 parallel CLI writes, Seedmem mock/offline and Streamable HTTP smoke passed.')
 
 
 if __name__ == '__main__':
-    run(sys.argv[1] if len(sys.argv) > 1 else 'slowmm')
+    run(sys.argv[1] if len(sys.argv) > 1 else 'bigsleep')

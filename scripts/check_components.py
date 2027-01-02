@@ -1,4 +1,4 @@
-"""Exercise real slowMM processes with an isolated home and a deterministic model double."""
+"""Exercise real BigSleep processes with an isolated home and a deterministic model double."""
 from concurrent.futures import ThreadPoolExecutor
 import json
 from hashlib import sha256
@@ -57,7 +57,7 @@ print(json.dumps({{"type":"turn.completed"}}))
         inputs = [{"session_id": str(i), "ts": now - 30 + i, "text": text} for i, text in enumerate(
             ["Verify in the actual app", "Try the feature on my device", "password test-only"])]
         (home / ".codex/history.jsonl").write_text("".join(json.dumps(r) + "\n" for r in inputs))
-        socket = Path(f"/tmp/slowmm-{os.geteuid()}/{sha256(os.fsencode(workspace)).hexdigest()[:32]}.sock")
+        socket = Path(f"/tmp/bigsleep-{os.geteuid()}/{sha256(os.fsencode(workspace)).hexdigest()[:32]}.sock")
         service = subprocess.Popen([*args, "serve-workspace"], env=env,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:

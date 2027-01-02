@@ -9,14 +9,14 @@ import urllib.request
 
 
 def main():
-    endpoint = os.environ.get("SLOWMM_API_URL", "")
-    model = os.environ.get("SLOWMM_MODEL", "")
+    endpoint = os.environ.get("BIGSLEEP_API_URL", "")
+    model = os.environ.get("BIGSLEEP_MODEL", "")
     parsed = urllib.parse.urlsplit(endpoint)
     if parsed.scheme not in ("http", "https") or not parsed.netloc or not model or parsed.username:
-        raise ValueError("Set SLOWMM_API_URL to the full chat/completions URL and SLOWMM_MODEL")
+        raise ValueError("Set BIGSLEEP_API_URL to the full chat/completions URL and BIGSLEEP_MODEL")
     request = json.load(sys.stdin)
     headers = {"Content-Type": "application/json"}
-    key = os.environ.get("SLOWMM_API_KEY")
+    key = os.environ.get("BIGSLEEP_API_KEY")
     if key:
         headers["Authorization"] = "Bearer " + key
     payload = {"model": model, "messages": [

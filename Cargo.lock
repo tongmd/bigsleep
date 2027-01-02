@@ -95,6 +95,29 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
 
 [[package]]
+name = "bigsleep"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "arc-swap",
+ "chrono",
+ "clap",
+ "fs2",
+ "im",
+ "redb",
+ "regex",
+ "rustix",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "sha2",
+ "tempfile",
+ "tiny_http",
+ "toml_edit",
+ "ureq",
+]
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -686,29 +709,6 @@ checksum = "16d69225bde7a69b235da73377861095455d298f2b970996eec25ddbb42b3d1e"
 dependencies = [
  "bitmaps",
  "typenum",
-]
-
-[[package]]
-name = "slowmm"
-version = "0.4.0"
-dependencies = [
- "anyhow",
- "arc-swap",
- "chrono",
- "clap",
- "fs2",
- "im",
- "redb",
- "regex",
- "rustix",
- "serde",
- "serde_json",
- "serde_yaml",
- "sha2",
- "tempfile",
- "tiny_http",
- "toml_edit",
- "ureq",
 ]
 
 [[package]]

@@ -9,17 +9,17 @@ function setLanguage(language) {
   clearTimeout(reset);
   lang = language;
   document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
-  document.title = language === 'zh' ? 'slowMM — 个人 Agent 的持续学习插件' : 'slowMM — Continual learning for personal agents';
+  document.title = language === 'zh' ? 'BigSleep — 个人 Agent 的持续学习插件' : 'BigSleep — Continual learning for personal agents';
   languages.forEach(button => button.setAttribute('aria-pressed', button.dataset.lang === language));
   for (const [element, english] of localized) {
     if (language === 'zh') element.textContent = element.dataset.zh;
     else element.innerHTML = english;
   }
   status.textContent = '';
-  try { localStorage.setItem('slowmm-lang',language); } catch {}
+  try { localStorage.setItem('bigsleep-lang',language); } catch {}
 }
 for (const button of languages) button.addEventListener('click', () => setLanguage(button.dataset.lang));
-try { if (localStorage.getItem('slowmm-lang') === 'zh') setLanguage('zh'); } catch {}
+try { if (localStorage.getItem('bigsleep-lang') === 'zh') setLanguage('zh'); } catch {}
 
 const tabs = [...document.querySelectorAll('[role=tab]')];
 function selectTab(selected) {

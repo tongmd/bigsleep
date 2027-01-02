@@ -1,4 +1,0 @@
-interface:
-  display_name: "slowMM"
-  short_description: "Review periodic memory and registered components"
-  default_prompt: "Use $slowmm to check the latest analysis and the active component settings."

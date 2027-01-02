@@ -15,15 +15,15 @@ use std::{io, path::PathBuf};
 #[derive(Parser)]
 #[command(
     version,
-    about = "slowMM • Periodic memory for registered agent components"
+    about = "BigSleep • Periodic memory for registered agent components"
 )]
 struct Cli {
-    #[arg(long, global = true, env = "SLOWMM_WORKSPACE")]
+    #[arg(long, global = true, env = "BIGSLEEP_WORKSPACE")]
     workspace: Option<PathBuf>,
-    #[arg(long, global = true, env = "CANON_URL")]
-    canon_url: Option<String>,
+    #[arg(long, global = true, env = "BIGSLEEP_SEEDMEM_URL")]
+    seedmem_url: Option<String>,
     #[arg(long, global = true)]
-    sync_canon: bool,
+    sync_seedmem: bool,
     #[command(subcommand)]
     command: Command,
 }
@@ -85,7 +85,7 @@ enum Command {
         #[arg(long)]
         user_approved: bool,
         #[arg(long)]
-        canon_rules: Option<PathBuf>,
+        seedmem_rules: Option<PathBuf>,
     },
     Rollback {
         #[arg(long)]
@@ -135,12 +135,12 @@ fn run(cli: Cli) -> Result<Option<Value>> {
     let workspace = std::path::absolute(match cli.workspace {
         Some(path) => path,
         None => PathBuf::from(std::env::var_os("HOME").context("Missing HOME")?)
-            .join(".slowmm/workspace"),
+            .join(".bigsleep/workspace"),
     })?;
     let client = service::Client::new(
         workspace,
-        cli.canon_url
-            .or_else(|| cli.sync_canon.then(|| "http://127.0.0.1:19504".into())),
+        cli.seedmem_url
+            .or_else(|| cli.sync_seedmem.then(|| "http://127.0.0.1:19504".into())),
     );
     let (method, args) = match cli.command {
         Command::Memory(cmd) => return memory::dispatch(&client.root, cmd),
@@ -186,12 +186,12 @@ fn run(cli: Cli) -> Result<Option<Value>> {
             cycle,
             report,
             user_approved,
-            canon_rules,
+            seedmem_rules,
         } => {
             let mut args = candidate(path, cycle, report)?;
             args["user_approved"] = json!(user_approved);
-            if let Some(path) = canon_rules {
-                args["canon_rules"] = read_json(Some(path))?;
+            if let Some(path) = seedmem_rules {
+                args["seedmem_rules"] = read_json(Some(path))?;
             }
             ("promote", args)
         }
@@ -238,7 +238,7 @@ fn main() {
         Ok(None) => (),
         Err(error) => {
             if protocol_only {
-                eprintln!("slowMM: {error:#}");
+                eprintln!("BigSleep: {error:#}");
             } else {
                 println!(
                     "{}",

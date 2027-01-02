@@ -86,7 +86,7 @@ impl Memory {
     pub(super) fn projected(&self, id: &str) -> Result<(Map<String, String>, Set<String>)> {
         ensure!(
             !self.lifecycle.archived.contains(id),
-            "Component archived. Use slowmm restore {id}"
+            "Component archived. Use bigsleep restore {id}"
         );
         let mut options = self.settings.get(id).cloned().unwrap_or_default();
         let mut owners = Set::new();

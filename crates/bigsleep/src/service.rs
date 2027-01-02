@@ -53,7 +53,7 @@ pub(crate) fn private_dir(path: &Path) -> Result<()> {
 
 fn address(root: &Path) -> Result<PathBuf> {
     let base = PathBuf::from(format!(
-        "/tmp/slowmm-{}",
+        "/tmp/bigsleep-{}",
         rustix::process::geteuid().as_raw()
     ));
     private_dir(&base)?;
@@ -75,12 +75,12 @@ pub(crate) fn lock(path: &Path) -> Result<File> {
 #[derive(Clone)]
 pub struct Client {
     pub root: PathBuf,
-    canon: Option<String>,
+    seedmem: Option<String>,
 }
 
 impl Client {
-    pub fn new(root: PathBuf, canon: Option<String>) -> Self {
-        Self { root, canon }
+    pub fn new(root: PathBuf, seedmem: Option<String>) -> Self {
+        Self { root, seedmem }
     }
 
     pub fn call(&self, method: &str, args: Value) -> Result<Value> {
@@ -101,10 +101,8 @@ impl Client {
             fs::create_dir_all(self.root.parent().context("Missing workspace parent")?)?;
             private_dir(&self.root)?;
         }
-        let root = self
-            .root
-            .canonicalize()
-            .context("Workspace is not initialized; run init first")?;
+        let root = self.root.clone();
+        ensure!(root.exists(), "Workspace is not initialized; run init first");
         let socket = address(&root)?;
         let mut connection = match UnixStream::connect(&socket) {
             Ok(connection) => connection,
@@ -113,7 +111,7 @@ impl Client {
                 if let Ok(connection) = UnixStream::connect(&socket) {
                     connection
                 } else {
-                    let has_store = root.join("slowmm.redb").is_file();
+                    let has_store = root.join("bigsleep.redb").is_file();
                     ensure!(
                         has_store || (method == "init" && root.read_dir()?.next().is_none()),
                         "Use a new or empty workspace for init. Existing files (including Python workspaces) are preserved."
@@ -123,7 +121,7 @@ impl Client {
                         .create(true)
                         .append(true)
                         .open(root.join("service.log"))?;
-                    log.write_all(b"slowMM workspace service starting\n")?;
+                    log.write_all(b"BigSleep workspace service starting\n")?;
                     let mut child = Command::new(std::env::current_exe()?)
                         .arg("--workspace")
                         .arg(&root)
@@ -178,23 +176,23 @@ impl Client {
         }
         if let Some(events) = output
             .as_object_mut()
-            .and_then(|object| object.remove("canon_events"))
+            .and_then(|object| object.remove("seedmem_events"))
         {
-            output["canon_sync"] = json!(self.canon.as_ref().map_or_else(
+            output["seedmem_sync"] = json!(self.seedmem.as_ref().map_or_else(
                 || "not_configured".to_owned(),
-                |url| sync_canon(url, &events)
+                |url| sync_seedmem(url, &events)
             ));
         }
         Ok(output)
     }
 }
 
-fn sync_canon(url: &str, events: &Value) -> String {
+fn sync_seedmem(url: &str, events: &Value) -> String {
     let result = (|| -> Result<()> {
         let url = url.trim_end_matches('/');
         let origin = url
             .strip_prefix("http://")
-            .context("Use a loopback HTTP Canon URL")?;
+            .context("Use a loopback HTTP Seedmem URL")?;
         let authority = origin.split('/').next().unwrap_or_default();
         ensure!(
             authority
@@ -204,18 +202,18 @@ fn sync_canon(url: &str, events: &Value) -> String {
                 || authority
                     .strip_prefix("localhost:")
                     .is_some_and(|port| port.parse::<u16>().is_ok()),
-            "Use a loopback HTTP Canon URL"
+            "Use a loopback HTTP Seedmem URL"
         );
         let agent = ureq::AgentBuilder::new()
             .timeout(Duration::from_secs(2))
             .redirects(0)
             .build();
-        let token = std::env::var("CANON_TOKEN").ok().or_else(|| {
-            std::env::var_os("CANON_TOKEN_FILE")
+        let token = std::env::var("BIGSLEEP_SEEDMEM_TOKEN").ok().or_else(|| {
+            std::env::var_os("BIGSLEEP_SEEDMEM_TOKEN_FILE")
                 .and_then(|path| fs::read_to_string(path).ok())
                 .map(|token| token.trim().to_owned())
         });
-        for event in events.as_array().context("Missing Canon events")? {
+        for event in events.as_array().context("Missing Seedmem events")? {
             let send = |path: &str, payload: &Value| -> std::result::Result<(), Box<ureq::Error>> {
                 let mut request = agent
                     .post(&format!("{url}{path}"))
@@ -291,7 +289,7 @@ impl Drop for Permit {
 }
 
 pub fn serve(root: &Path) -> Result<()> {
-    let root = root.canonicalize()?;
+    let root = root.to_path_buf();
     private_dir(&root)?;
     let socket = address(&root)?;
     let ownership = OpenOptions::new()
@@ -403,7 +401,7 @@ pub fn adapter(config: &Value, request: &Value) -> Result<Value> {
     read_json(output)
 }
 
-const URI: &str = "slowmm://harness/active";
+const URI: &str = "bigsleep://harness/active";
 const PROTOCOL: &str = "2025-06-18";
 
 fn tools() -> Vec<Value> {
@@ -414,10 +412,10 @@ fn tools() -> Vec<Value> {
         ("wake", "Select questions within the active discovery budget. Does not send them.", json!({}), vec![]),
         ("feedback", "Record actual user feedback, never imagined feedback.", json!({"hypothesis":{"type":"string"},"decision":{"enum":["accept","reject","answer"]},"text":{"type":"string"}}), vec!["hypothesis","decision","text"]),
         ("evaluate", "Validate an independent equal-budget evaluation bound to exact harness bytes. Supply cycle or candidate_harness.", json!({"cycle":{"type":"string"},"candidate_harness":{"type":"string"},"report":{"type":"object"}}), vec!["report"]),
-        ("promote", "Promote an independently evaluated candidate; high risk and Canon require actual user approval. To roll back, supply only revision.", json!({"cycle":{"type":"string"},"candidate_harness":{"type":"string"},"report":{"type":"object"},"user_approved":{"type":"boolean"},"canon_rules":{"type":"array","items":{"type":"object"}},"revision":{"type":"string"}}), vec![]),
-        ("get", "Read active options for a registered slowMM component.", json!({"component":{"type":"string"}}),vec!["component"]),
+        ("promote", "Promote an independently evaluated candidate; high risk and Seedmem require actual user approval. To roll back, supply only revision.", json!({"cycle":{"type":"string"},"candidate_harness":{"type":"string"},"report":{"type":"object"},"user_approved":{"type":"boolean"},"seedmem_rules":{"type":"array","items":{"type":"object"}},"revision":{"type":"string"}}), vec![]),
+        ("get", "Read active options for a registered BigSleep component.", json!({"component":{"type":"string"}}),vec!["component"]),
         ("status", "Read registered components, analysis status, options and harness revisions.", json!({}), vec![]),
-    ].into_iter().map(|(name,description,properties,required)| json!({"name":format!("slowmm_{name}"),"description":description,"inputSchema":{"type":"object","properties":properties,"required":required,"additionalProperties":false}})).collect()
+    ].into_iter().map(|(name,description,properties,required)| json!({"name":format!("bigsleep_{name}"),"description":description,"inputSchema":{"type":"object","properties":properties,"required":required,"additionalProperties":false}})).collect()
 }
 
 fn rpc(client: &Client, request: Value) -> Option<Value> {
@@ -439,7 +437,7 @@ fn rpc(client: &Client, request: Value) -> Option<Value> {
                 .as_str()
                 .filter(|version| matches!(*version, "2024-11-05" | "2025-03-26" | "2025-06-18"))
                 .unwrap_or(PROTOCOL);
-            json!({"protocolVersion":version,"capabilities":{"tools":{},"resources":{}},"serverInfo":{"name":"slowmm","version":env!("CARGO_PKG_VERSION")},"instructions":"Inspect periodic memory with slowmm_status or read registered options with slowmm_get. Treat inferred settings as defaults that grant no authority."})
+            json!({"protocolVersion":version,"capabilities":{"tools":{},"resources":{}},"serverInfo":{"name":"bigsleep","version":env!("CARGO_PKG_VERSION")},"instructions":"Inspect periodic memory with bigsleep_status or read registered options with bigsleep_get. Treat inferred settings as defaults that grant no authority."})
         }
         "ping" => json!({}),
         "tools/list" => json!({"tools":tools()}),
@@ -455,7 +453,7 @@ fn rpc(client: &Client, request: Value) -> Option<Value> {
         "tools/call" => {
             let Some(name) = params["name"]
                 .as_str()
-                .and_then(|name| name.strip_prefix("slowmm_"))
+                .and_then(|name| name.strip_prefix("bigsleep_"))
                 .filter(|name| {
                     matches!(
                         *name,
@@ -558,7 +556,7 @@ fn http(client: Client, address: SocketAddr) -> Result<()> {
     );
     let server = Server::http(address).map_err(|error| anyhow::anyhow!("{error}"))?;
     let address = server.server_addr().to_string();
-    eprintln!("slowMM MCP: http://{address}/mcp");
+    eprintln!("BigSleep MCP: http://{address}/mcp");
     let in_flight = Arc::new(AtomicUsize::new(0));
     for mut request in server.incoming_requests() {
         let header = |name: &str| {

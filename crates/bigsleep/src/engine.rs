@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use std::{collections::HashSet, path::Path};
 
 const HARNESS: &str = "# Personal agent harness\n\nComplete the user's current task and verify the result.\nResolve consequential ambiguity with one useful question.\nUse reversible actions for unconfirmed needs. Preserve the user's existing work.\n";
-const POLICY_START: &str = "<!-- slowmm-policy";
+const POLICY_START: &str = "<!-- bigsleep-policy";
 
 fn default_policy() -> Value {
     json!({"question_budget":1,"interruption_weight":1.0,"minimum_value":0.0})
@@ -311,28 +311,28 @@ fn revision(edit: &mut Edit, event: &str, harness: &str) -> String {
     name
 }
 
-fn canon_rules(value: &Value, approved: bool) -> Result<Vec<Value>> {
+fn seedmem_rules(value: &Value, approved: bool) -> Result<Vec<Value>> {
     if value.is_null() {
         return Ok(Vec::new());
     }
     ensure!(
         approved,
-        "Canon sync requires actual user approval for durable rules"
+        "Seedmem sync requires actual user approval for durable rules"
     );
     let rules = value
         .as_array()
         .filter(|rules| rules.len() <= 20)
-        .context("Expected up to 20 Canon rules")?;
+        .context("Expected up to 20 Seedmem rules")?;
     rules.iter().map(|rule| {
-        let content = text(&rule["text"],"Canon rule",10_000)?;
-        let evidence = text(&rule["evidence"],"Canon evidence",10_000)?;
-        let scope = text(&rule["scope"],"Canon scope",100)?;
-        let project = rule.get("project").map(|value| text(value,"Canon project",200)).transpose()?;
-        let condition = rule.get("condition").map(|value| text(value,"Canon condition",5000)).transpose()?;
+        let content = text(&rule["text"],"Seedmem rule",10_000)?;
+        let evidence = text(&rule["evidence"],"Seedmem evidence",10_000)?;
+        let scope = text(&rule["scope"],"Seedmem scope",100)?;
+        let project = rule.get("project").map(|value| text(value,"Seedmem project",200)).transpose()?;
+        let condition = rule.get("condition").map(|value| text(value,"Seedmem condition",5000)).transpose()?;
         ensure!(matches!(scope,"global"|"project") && (scope != "project" || project.is_some()), "Use global or project scope; project scope requires a project");
-        let rule_id = rule.get("rule_id").map(|value| text(value,"Canon rule id",200)).transpose()?;
-        let mut event = json!({"agent_id":"slowmm","kind":"upsert","scope":scope,"project":project,"condition":condition,"rule_id":rule_id,"text":content,"evidence":evidence});
-        event["idempotency_key"] = json!(format!("slowmm:{}",sha(serde_json::to_vec(&event)?)));
+        let rule_id = rule.get("rule_id").map(|value| text(value,"Seedmem rule id",200)).transpose()?;
+        let mut event = json!({"agent_id":"bigsleep","kind":"upsert","scope":scope,"project":project,"condition":condition,"rule_id":rule_id,"text":content,"evidence":evidence});
+        event["idempotency_key"] = json!(format!("bigsleep:{}",sha(serde_json::to_vec(&event)?)));
         Ok(event)
     }).collect()
 }
@@ -374,7 +374,7 @@ fn gate(edit: &mut Edit, input: &Value, promote: bool) -> Result<Value> {
     let before = edit.snapshot.harness().to_owned();
     let mut receipt = evaluate(&before, &candidate, &input["report"])?;
     let approved = input["user_approved"] == true;
-    let rules = canon_rules(&input["canon_rules"], approved)?;
+    let rules = seedmem_rules(&input["seedmem_rules"], approved)?;
     if promote {
         ensure!(
             receipt["risk"] == "low" || approved,
@@ -386,9 +386,9 @@ fn gate(edit: &mut Edit, input: &Value, promote: bool) -> Result<Value> {
     }
     let eval_id = edit.next(EVAL);
     receipt["evaluation_id"] = json!(format!("eval-{eval_id}"));
-    edit.put(EVAL,eval_id,json!({"receipt":receipt,"report":input["report"],"cycle":if registered { &input["cycle"] } else { &Value::Null },"canon_rules":rules}));
+    edit.put(EVAL,eval_id,json!({"receipt":receipt,"report":input["report"],"cycle":if registered { &input["cycle"] } else { &Value::Null },"seedmem_rules":rules}));
     if !rules.is_empty() {
-        receipt["canon_events"] = json!(rules);
+        receipt["seedmem_events"] = json!(rules);
     }
     Ok(receipt)
 }
